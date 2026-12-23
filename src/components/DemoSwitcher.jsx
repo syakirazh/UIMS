@@ -31,17 +31,20 @@ export default function DemoSwitcher({ demo, onSwitch }) {
       <button
         type="button"
         onClick={() => setOpen((s) => !s)}
-        className="btn-secondary btn-sm hidden sm:inline-flex"
+        className="btn-secondary btn-sm"
         aria-expanded={open}
+        aria-label="Switch role"
+        title="Switch role"
       >
         <Repeat size={15} />
-        Switch role
-        <ChevronDown size={15} className={cn('transition-transform', open && 'rotate-180')} />
+        <span className="hidden sm:inline">Switch role</span>
+        <ChevronDown size={15} className={cn('hidden transition-transform sm:block', open && 'rotate-180')} />
       </button>
       {open && (
         <>
           <div className="fixed left-0 top-0 z-10 h-screen w-screen" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-20 mt-2 w-72 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-[var(--shadow-pop)]">
+          {/* On a phone the menu spans the screen, so it can't run off the left edge */}
+          <div className="fixed inset-x-4 top-16 z-20 overflow-hidden sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-72 rounded-xl border border-line bg-white py-1 shadow-[var(--shadow-pop)]">
             <p className="px-4 py-2 text-xs font-semibold uppercase tracking-wider text-muted">
               Demo accounts
             </p>

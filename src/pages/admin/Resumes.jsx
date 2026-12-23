@@ -40,13 +40,14 @@ export default function Resumes() {
   const decide = async (approved) => {
     const res = await actions.reviewResume(student.student_id, student.resume, { approved, note })
     if (!res.ok) return setError(res.error)
-    toast(approved ? `Resume approved. ${nameOf(student)} can apply to companies.` : `${nameOf(student)} was asked to resubmit.`, approved ? 'success' : 'info')
+    const next = student.supervisor_id ? 'can apply to companies.' : 'still needs a supervisor before applying.'
+    toast(approved ? `Resume approved. ${nameOf(student)} ${next}` : `${nameOf(student)} was asked to resubmit.`, approved ? 'success' : 'info')
     close()
   }
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Resumes" subtitle="Students can apply to companies once their resume is approved." icon={FileCheck2} />
+      <PageHeader title="Resumes" subtitle="Students can apply to companies once their resume is approved and they have a supervisor." icon={FileCheck2} />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <FilterTabs value={tab} onChange={setTab} tabs={TABS.map((t) => ({ ...t, count: inTab(t.key).length }))} />

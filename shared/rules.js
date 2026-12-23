@@ -113,7 +113,6 @@ export const companyLockReason = (data, companyId) => {
   return used ? 'This company has applications or internships, so it can\'t be removed. To stop new placements, lower its intake slots instead.' : null
 }
 
-// The figures on the public home page
 // Students sign in with their matrix number, lecturers with their staff number,
 // and administrators (who have neither) with their username
 export const signInIdOf = (data, user) => {
@@ -127,6 +126,7 @@ export const findSignInUser = (data, typed) => {
   return id ? data.users.find((u) => signInIdOf(data, u)?.toLowerCase() === id) ?? null : null
 }
 
+// The figures on the public home page
 export const publicStats = (data) => ({
   companies: data.companies.length,
   openSlots: data.companies.reduce((sum, c) => sum + slotsLeftAt(data, c.company_id), 0),
@@ -587,11 +587,14 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
         approved_version: approved ? null : resume.approved_version,
       })
       const isUpdate = !!resume.approved_version
+      const supervised = !!maps.students[studentId]?.supervisor_id // applying also needs a supervisor
       notify({
         to: studentUser(studentId)?.user_id,
         text: !approved ? 'Your resume needs changes. Read the feedback and upload a new one.'
-          : isUpdate ? 'Your updated resume was approved.' : 'Your resume was approved. You can now apply to companies.',
-        link: approved && !isUpdate ? '/app/browse' : '/app/profile',
+          : isUpdate ? 'Your updated resume was approved.'
+            : supervised ? 'Your resume was approved. You can now apply to companies.'
+              : 'Your resume was approved. You can apply to companies once you have an academic supervisor.',
+        link: approved && !isUpdate && supervised ? '/app/browse' : '/app/profile',
       })
       return { ok: true }
     },

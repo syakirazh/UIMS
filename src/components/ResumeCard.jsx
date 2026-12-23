@@ -10,7 +10,7 @@ import { useToast } from './Toast'
 const NOTICES = {
   none: { icon: AlertCircle, tone: 'border-amber-200 bg-amber-50 text-amber-900', text: 'Upload your resume before you start applying. An administrator will check it first.' },
   [RESUME_STATUS.SUBMITTED]: { icon: Clock, tone: 'border-brand-200 bg-brand-50 text-brand-800', text: 'An administrator is checking your resume. You can start applying once it is approved.' },
-  [RESUME_STATUS.APPROVED]: { icon: CheckCircle2, tone: 'border-emerald-200 bg-emerald-50 text-emerald-800', text: 'Your resume is approved. You can apply to companies.' },
+  [RESUME_STATUS.APPROVED]: { icon: CheckCircle2, tone: 'border-emerald-200 bg-emerald-50 text-emerald-800', text: 'Your resume is approved. You can apply to companies.', unsupervised: 'Your resume is approved. You can apply to companies once you have an academic supervisor.' },
   [RESUME_STATUS.REJECTED]: { icon: AlertCircle, tone: 'border-red-200 bg-red-50 text-red-800', text: 'Your resume needs changes. Upload a new one to continue.' },
 }
 
@@ -83,7 +83,7 @@ export default function ResumeCard() {
       <div className={`mt-3 flex items-start gap-2 rounded-lg border px-3.5 py-2.5 text-sm ${notice.tone}`}>
         <notice.icon size={18} className="mt-0.5 shrink-0" />
         <div>
-          <p>{approved ? UPDATE_TEXT[resume.status] : notice.text}</p>
+          <p>{approved ? UPDATE_TEXT[resume.status] : (!profile.supervisor_id && notice.unsupervised) || notice.text}</p>
           {resume?.status === RESUME_STATUS.REJECTED && <p className="mt-1"><span className="font-semibold">Feedback:</span> {resume.note}</p>}
         </div>
       </div>

@@ -325,6 +325,11 @@ describe('resumes', () => {
     expect(run('applyToCompany', 'st8', 'c1', 'Please').ok).toBe(true)
   })
 
+  it('tell the student what is still missing once approved', async () => {
+    review(await upload('cv.pdf'), true)
+    expect(notificationsOf('u13')).toEqual([expect.stringMatching(/once you have an academic supervisor/)])
+  })
+
   it('can be replaced while the approved one keeps counting', async () => {
     review(await upload('cv.pdf'), true)
     await upload('cv2.pdf')

@@ -578,7 +578,9 @@ Each role's workflow was also exercised end-to-end in the browser:
 
 ## 13. Demo Accounts
 
-These accounts exist only in demo mode and in the local test database, never on the published website. All demo passwords are `uims2026`. In demo mode, a "Switch role" menu in the top bar allows quick role switching.
+These accounts exist only in demo mode and in the local test database. All their passwords are `uims2026`. In demo mode, a "Switch role" menu in the top bar allows quick role switching.
+
+The published website has its own demo accounts, with a different password kept outside the code: an administrator, two lecturers and two students (one on an internship, one applying). They are marked `is_demo` in the database. Only someone signed in to one of them sees "Switch role", which moves between those five accounts without a password; real accounts never see it and can't be switched to. The demo administrator is a full administrator, so its password should only go to people who may change real data.
 
 | Username | Role | Notes |
 |----------|------|-------|
