@@ -15,7 +15,7 @@ export default function CompanyDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const toast = useToast()
-  const { lookups, queries, actions } = useApp()
+  const { data, lookups, queries, actions, currentUser } = useApp()
   const [editing, setEditing] = useState(false)
   const [confirm, setConfirm] = useState(null)
   const company = lookups.companyById(id)
@@ -27,6 +27,8 @@ export default function CompanyDetail() {
 
   const applications = queries.applicationsForCompany(id).sort((a, b) => new Date(b.date_applied) - new Date(a.date_applied))
   const interns = queries.allInternships().filter((i) => i.company_id === id && !isCancelled(i))
+  // A demo account only receives demo administrators, so a real company's registrar is not among them
+  const editable = !currentUser?.is_demo || data.administrators.some((a) => a.admin_id === company.registered_by)
 
   const askRemove = () => {
     const reason = queries.companyLockReason(id)
@@ -57,7 +59,9 @@ export default function CompanyDetail() {
             <h1 className="text-2xl font-bold text-ink">{company.company_name}</h1>
             <p className="text-muted">{company.field_of_work}</p>
           </div>
-          <button onClick={() => setEditing(true)} className="btn-secondary self-start"><Pencil size={16} /> Edit company</button>
+          {editable
+            ? <button onClick={() => setEditing(true)} className="btn-secondary self-start"><Pencil size={16} /> Edit company</button>
+            : <p className="max-w-56 self-start text-sm text-muted">A demo administrator can only change companies registered from a demo account.</p>}
         </div>
         {company.description && <p className="mt-4 border-t border-line pt-4 text-slate-600">{company.description}</p>}
         <div className="mt-4 grid gap-x-8 gap-y-1 border-t border-line pt-4 sm:grid-cols-2">

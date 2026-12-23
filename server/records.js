@@ -2,7 +2,7 @@
 
 // key in the rules -> table, its id and its other columns. Parents come before the records that need them.
 const TABLES = {
-  users: ['users', 'user_id', ['username', 'password', 'email', 'role', 'name']],
+  users: ['users', 'user_id', ['username', 'password', 'email', 'role', 'name', 'is_demo']],
   staff: ['staff', 'staff_id', ['user_id', 'staff_no', 'department', 'title']],
   administrators: ['administrators', 'admin_id', ['user_id']],
   students: ['students', 'student_id', ['user_id', 'matrix_no', 'course', 'cgpa', 'phone', 'skills', 'bio', 'supervisor_id', 'resume']],
@@ -14,6 +14,10 @@ const TABLES = {
   notifications: ['notifications', 'notification_id', ['user_id', 'text', 'link', 'read']],
 }
 const JSON_COLUMNS = new Set(['skills', 'criteria', 'rating_breakdown', 'resume'])
+const DEFAULTS = { is_demo: false } // records made in the browser's demo have no such field
+
+// The id field of each kind of record
+export const ID_OF = Object.fromEntries(Object.entries(TABLES).map(([key, [, id]]) => [key, id]))
 
 // One statement, so every list is from the same moment. PostgreSQL's JSON also gives dates as 'YYYY-MM-DD'.
 const LOAD = `select json_build_object(${Object.entries(TABLES).map(([key, [table]]) =>
@@ -37,7 +41,7 @@ export async function saveRecords(db, before, after) {
       const old = known.get(record[id])
       if (old === record) continue
       const values = [record[id], ...columns.map((c) => {
-        const value = record[c] ?? null
+        const value = record[c] ?? DEFAULTS[c] ?? null
         return value !== null && JSON_COLUMNS.has(c) ? JSON.stringify(value) : value
       })]
       await db.query(old

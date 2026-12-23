@@ -9,6 +9,8 @@ const INTERNSHIP_CHANGED = 'This internship has changed since you opened it, so 
 
 const normalise = (value) => String(value ?? '').trim().toLowerCase()
 const TEMPORARY_PASSWORD_NOTE = { text: 'Your password is temporary. Change it in My Profile.', link: '/app/profile' }
+// Demo accounts on the published website (marked is_demo) are shared by visitors, so their passwords stay as they are
+const DEMO_PASSWORD = 'Demo accounts share one password, so it can\'t be changed.'
 const fail = (error, field) => ({ ok: false, error, field })
 
 // Shared by registration and the admin's account forms.
@@ -47,8 +49,9 @@ const studentConflict = (data, form, userId) => {
 }
 
 // Student records for self-registration and admin-created accounts
-// `storePassword` runs only when the account can be made: keeping a password is slow on the server
-const buildStudentAccount = (data, studentForm, storePassword) => {
+// `storePassword` runs only when the account can be made: keeping a password is slow on the server.
+// Accounts a demo administrator makes are demo accounts too.
+const buildStudentAccount = (data, studentForm, storePassword, is_demo = false) => {
   const form = withMatrixUsername(studentForm)
   const conflict = studentConflict(data, form)
   if (conflict) return conflict
@@ -58,7 +61,7 @@ const buildStudentAccount = (data, studentForm, storePassword) => {
     ok: true,
     user: {
       user_id, username: form.username.trim(), password,
-      email: form.email.trim(), role: ROLES.STUDENT, name: form.name.trim(),
+      email: form.email.trim(), role: ROLES.STUDENT, name: form.name.trim(), is_demo,
     },
     student: {
       student_id: uid('st'), user_id, matrix_no: form.matrix_no.trim().toUpperCase(), course: form.course,
@@ -163,6 +166,7 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
   const maps = mapsOf(data)
   // Shortcuts for notification recipients and wording
   const adminIds = data.administrators.map((a) => a.user_id)
+  const actingAsDemo = !!maps.users[currentUserId]?.is_demo
   const studentUser = (studentId) => maps.users[maps.students[studentId]?.user_id]
   const staffUser = (staffId) => maps.users[maps.staff[staffId]?.user_id]
   const companyName = (companyId) => maps.companies[companyId]?.company_name
@@ -176,10 +180,13 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
   // Only the student's current supervisor may decide on their applications
   const supervises = (staffId, studentId) => maps.students[studentId]?.supervisor_id === staffId
 
+  // Demo and real accounts don't hear about each other. An account made by this action isn't known yet.
+  const sameSide = (user_id) => !maps.users[user_id] || !!maps.users[user_id].is_demo === actingAsDemo
+
   // notes: { to: user_id(s), text, link }. Nobody is notified about their own action.
   const notify = (...notes) => {
     const created = notes.flatMap(({ to, text, link }) => [to].flat()
-      .filter((user_id) => user_id && user_id !== currentUserId)
+      .filter((user_id) => user_id && user_id !== currentUserId && sameSide(user_id))
       .map((user_id) => ({ notification_id: uid('ntf'), user_id, text, link, read: false })))
     if (created.length) setData((prev) => ({ ...prev, notifications: [...prev.notifications, ...created] }))
   }
@@ -455,7 +462,7 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
 
     // Admin creates a student account (the admin stays signed in)
     createStudentAccount: (form) => {
-      const account = buildStudentAccount(data, form, () => passwords.store(form.password))
+      const account = buildStudentAccount(data, form, () => passwords.store(form.password), actingAsDemo)
       if (account.ok) {
         setData(addStudentAccount(account))
         notify({ to: account.user.user_id, ...TEMPORARY_PASSWORD_NOTE })
@@ -471,7 +478,7 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
       const user_id = uid('u')
       const newUser = {
         user_id, username: form.username.trim(), password: passwords.store(form.password),
-        email: form.email.trim(), role: ROLES.STAFF, name: form.name.trim(),
+        email: form.email.trim(), role: ROLES.STAFF, name: form.name.trim(), is_demo: actingAsDemo,
       }
       const staffRec = { staff_id: uid('stf'), user_id, staff_no: form.staff_no.trim(), department: form.department, title: form.title || 'Lecturer' }
       setData((prev) => ({ ...prev, users: [...prev.users, newUser], staff: [...prev.staff, staffRec] }))
@@ -487,6 +494,7 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
       const form = isStudent ? withMatrixUsername(changes) : withStaffUsername(changes)
       const conflict = isStudent ? studentConflict(data, form, userId) : staffConflict(data, form, userId)
       if (conflict) return conflict
+      if (form.password && actingAsDemo) return fail(DEMO_PASSWORD, 'password')
       const account = {
         ...user, name: form.name.trim(), username: form.username.trim(), email: form.email.trim(),
         password: form.password ? passwords.store(form.password) : user.password,
@@ -534,6 +542,7 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
     },
 
     changePassword: (current, next) => {
+      if (actingAsDemo) return fail(DEMO_PASSWORD, 'next')
       if (!passwords.matches(current, maps.users[currentUserId].password)) return fail('That is not your current password', 'current')
       const idNumber = maps.studentByUser[currentUserId]?.matrix_no ?? maps.staffByUser[currentUserId]?.staff_no
       const problem = passwordProblem(next, maps.users[currentUserId].username, idNumber)

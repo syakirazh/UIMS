@@ -2,6 +2,7 @@
 import { ROLES } from '../shared/constants.js'
 import { isCancelled, isOpenApplication } from '../shared/workflow.js'
 import { slotsLeftAt } from '../shared/rules.js'
+import { demoRecords, isDemoStudent, withoutDemoCompanies } from './demo.js'
 
 const withoutPassword = ({ password, ...user }) => user
 const nameOnly = ({ user_id, role, name }) => ({ user_id, role, name })
@@ -14,13 +15,20 @@ const withCounts = (data) => (c) => ({
   slotsLeft: slotsLeftAt(data, c.company_id),
 })
 
-export function viewFor(data, user) {
+export function viewFor(all, user) {
+  // A demo account sees only demo records, but companies are counted with everyone's applications and interns
+  const data = user.is_demo ? demoRecords(all) : all
   const mine = { notifications: data.notifications.filter((n) => n.user_id === user.user_id) }
-  if (user.role === ROLES.ADMIN) return { ...data, ...mine, users: data.users.map(withoutPassword) }
-  return { ...(user.role === ROLES.STAFF ? staffView(data, user) : studentView(data, user)), ...mine, administrators: [] }
+  if (user.role === ROLES.ADMIN) {
+    const companies = user.is_demo ? all.companies.map(withCounts(all)) : data.companies
+    return { ...data, ...mine, companies, users: data.users.map(withoutPassword) }
+  }
+  const counted = user.is_demo ? all : withoutDemoCompanies(all)
+  const view = user.role === ROLES.STAFF ? staffView(data, user) : studentView(data, user)
+  return { ...view, companies: counted.companies.map(withCounts(all)), ...mine, administrators: [] }
 }
 
-// A student: their own records, the companies, and unsigned reviews by past interns
+// A student: their own records, and unsigned reviews by past interns
 function studentView(data, user) {
   const me = data.students.find((s) => s.user_id === user.user_id)
   const internships = data.internships.filter((i) => i.student_id === me.student_id)
@@ -34,7 +42,6 @@ function studentView(data, user) {
     users: [withoutPassword(user), ...data.users.filter((u) => staffUsers.has(u.user_id)).map(nameOnly)],
     students: [me],
     staff,
-    companies: data.companies.map(withCounts(data)),
     applications: data.applications.filter((a) => a.student_id === me.student_id),
     internships: [
       ...internships,
@@ -65,7 +72,6 @@ function staffView(data, user) {
       .map((u) => (u === user || u.role === ROLES.STUDENT ? withoutPassword(u) : nameOnly(u))),
     students,
     staff: data.staff,
-    companies: data.companies.map(withCounts(data)),
     applications: data.applications.filter((a) => known.has(a.student_id) || (free.has(a.student_id) && isOpenApplication(a)))
       .map((a) => (known.has(a.student_id) ? a : { ...a, motivation: '', review_note: '' })),
     internships,
@@ -76,6 +82,7 @@ function staffView(data, user) {
 
 // The student, their current supervisor and administrators may open a resume
 export function mayOpenResume(data, user, studentId) {
+  if (user.is_demo && !isDemoStudent(data, studentId)) return false
   if (user.role === ROLES.ADMIN) return true
   const student = data.students.find((s) => s.student_id === studentId)
   if (user.role === ROLES.STUDENT) return student?.user_id === user.user_id

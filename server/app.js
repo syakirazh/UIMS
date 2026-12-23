@@ -7,6 +7,7 @@ import { hashPassword, hashPasswordAsync, hashToken, matchesHash, matchesPasswor
 import { loadRecords, lockRecords, saveRecords } from './records.js'
 import { checkRequest, Refused, registrationForm } from './requests.js'
 import { mayOpenResume, viewFor } from './view.js'
+import { touchesRealRecords, withoutDemoCompanies } from './demo.js'
 
 const SESSION_HOURS = 7 * 24
 const ADMIN_SESSION_HOURS = 12 // administrators can see and change everything
@@ -78,7 +79,7 @@ export function createApp(db, { secure = false, proxyKeyHash = '', today = malay
   }
 
   const stateFor = (data, user) => ({
-    userId: user?.user_id || null, today: today(), stats: publicStats(data), data: user ? viewFor(data, user) : null,
+    userId: user?.user_id || null, today: today(), stats: publicStats(withoutDemoCompanies(data)), data: user ? viewFor(data, user) : null,
   })
 
   // Loads the records, lets `work` change them, and saves the result in one step or not at all
@@ -91,6 +92,10 @@ export function createApp(db, { secure = false, proxyKeyHash = '', today = malay
       const unused = []
       const context = { userId, today: today(), passwords: prepared, discardFile: (id) => unused.push(id) }
       const { data: after, result } = runAction(data, context, name, args)
+      // Demo accounts are open to visitors, so they never change real records. Throwing undoes the whole step.
+      if (user?.is_demo && touchesRealRecords(data, after)) {
+        throw new Refused('Demo accounts can only change demo records. This one is real, so nothing was done.', undefined, 403)
+      }
       await saveRecords(tx, data, after)
       if (unused.length) await tx.query('delete from resume_files where file_id = any($1::text[])', [unused])
       return { result, after }

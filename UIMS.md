@@ -548,15 +548,15 @@ deploy/                     # Server set-up script and service definition
 ## 12. Testing & Verification
 
 ### 12.1 Automated tests
-Run with `npm test`. The 175 tests start from the demo data and are in the `tests/` folder:
+Run with `npm test`. The 183 tests start from the demo data and are in the `tests/` folder:
 
 | File | Tests | What it checks |
 |------|-------|----------------|
 | `helpers.test.js` | 12 | Registration rules, resume file checks, ratings, dates, search |
-| `rules.test.jsx` | 37 | Workflow rules: applying, placing, slots, supervisors, internships, reviews, evaluations, resumes, accounts, saved data |
+| `rules.test.jsx` | 38 | Workflow rules: applying, placing, slots, supervisors, internships, reviews, evaluations, resumes, accounts, saved data |
 | `screens.test.jsx` | 43 | Every page opens for its role, access control, and the main tasks of each role done by clicking and typing |
 | `server-pages.test.jsx` | 9 | The pages with the server on: no demo tools for real accounts, the role switcher for demo accounts, lost connection, ended session, double clicks; the Cloudflare part |
-| `server/` (6 files) | 73 | The real server over real requests with a test database: sign-in, sessions, switching between demo accounts, privacy, permissions, simultaneous changes, resumes, protection against guessing and flooding |
+| `server/` (7 files) | 81 | The real server over real requests with a test database: sign-in, sessions, switching between demo accounts, what demo accounts may see and change, privacy, permissions, simultaneous changes, resumes, protection against guessing and flooding |
 
 Layout, colours and PDF display are not covered by these tests and are checked by hand.
 
@@ -580,7 +580,15 @@ Each role's workflow was also exercised end-to-end in the browser:
 
 These accounts exist only in demo mode and in the local test database. All their passwords are `uims2026`. In demo mode, a "Switch role" menu in the top bar allows quick role switching.
 
-The published website has its own demo accounts, with a different password kept outside the code: an administrator, two lecturers and two students (one on an internship, one applying). They are marked `is_demo` in the database. Only someone signed in to one of them sees "Switch role", which moves between those five accounts without a password; real accounts never see it and can't be switched to. The demo administrator is a full administrator, so its password should only go to people who may change real data.
+The published website has its own demo accounts, with a different password kept outside the code: an administrator, two lecturers and two students (one on an internship, one applying). They are marked `is_demo` in the database. Only someone signed in to one of them sees "Switch role", which moves between those five accounts without a password; real accounts never see it and can't be switched to.
+
+Demo accounts are kept apart from real records, and the server checks every change they make:
+
+- **They see** only demo people, those people's applications, internships, reviews and notifications, and every company. Free slots still count real interns.
+- **They change** only those demo records. A change that would touch a real account, a real student or a company registered from a real account is refused as a whole. The one exception is a demo student's review, which adds to the company's rating.
+- **What they make is demo data too.** Accounts that a demo administrator creates are demo accounts. Companies it registers are seen only by demo accounts and by real administrators, and aren't counted on the home page.
+- **Notifications** don't pass between demo and real accounts.
+- **Passwords:** demo accounts can't change their own password or reset another account's, since visitors share them. A real administrator can still reset a demo account's password.
 
 | Username | Role | Notes |
 |----------|------|-------|

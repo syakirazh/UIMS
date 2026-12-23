@@ -8,7 +8,7 @@ const EMPTY = { current: '', next: '', confirm: '' }
 
 // Change password, on My Profile for every role
 export default function PasswordCard() {
-  const { actions } = useApp()
+  const { actions, currentUser } = useApp()
   const toast = useToast()
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState(EMPTY)
@@ -30,8 +30,9 @@ export default function PasswordCard() {
     <section className="card p-6" aria-labelledby="password-heading">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="password-heading" className="flex items-center gap-2 font-semibold text-ink"><KeyRound size={18} className="text-brand-600" /> Password</h3>
-        {!open && <button type="button" onClick={() => setOpen(true)} className="btn-secondary btn-sm">Change password</button>}
+        {!open && !currentUser?.is_demo && <button type="button" onClick={() => setOpen(true)} className="btn-secondary btn-sm">Change password</button>}
       </div>
+      {currentUser?.is_demo && <p className="mt-2 text-sm text-muted">This is a demo account. Visitors share its password, so it can't be changed.</p>}
       {open && (
         <form onSubmit={submit} className="mt-4 max-w-md space-y-4">
           <TextInput label="Current password" name="current-password" type="password" autoComplete="current-password" value={form.current} onChange={set('current')} error={errors.current} required />
