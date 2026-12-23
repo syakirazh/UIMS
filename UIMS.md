@@ -104,7 +104,7 @@ Industrial training (internship) is a mandatory component of most USAS undergrad
 
 ## 5. Non-Functional Requirements
 - **Usability:** clean, consistent, role-aware interface; responsive across mobile, tablet, and desktop.
-- **Accessibility:** sufficient colour contrast, visible keyboard focus states, labelled form inputs, menus and pop-ups that close with Escape, reduced-motion support.
+- **Accessibility:** sufficient colour contrast, visible keyboard focus states, labelled form inputs, menus and pop-ups that close with Escape, reduced-motion support, and a light or dark theme that each person chooses.
 - **Performance:** single-page application with instant client-side navigation and no full page reloads.
 - **Maintainability:** modular component-based architecture with a central data/state layer.
 - **Portability:** runs in any modern browser; the server runs on any system with Node.js and PostgreSQL.
@@ -455,8 +455,8 @@ An **academic, professional** look — clean, trustworthy, and data-dense for th
 | Positive / CTA | Dark green `#007A55` (Apply, Approve), 5.4:1 contrast with white text |
 | Warning / Pending | Amber `#D97706` |
 | Danger | Red `#DC2626` |
-| Background / Surface | `#F6F9FC` / `#FFFFFF` |
-| Text / Muted | `#0F2540` / `#475569` |
+| Background / Surface | `#F6F9FC` / `#FFFFFF` (dark theme: `#0B1524` / `#132136`) |
+| Text / Muted | `#0F2540` / `#475569` (dark theme: `#E6EDF6` / `#A3B3C7`) |
 | Typography | **Inter** (all UI text and headings) |
 | Components | Cards, status badges, modals, toasts, rating stars, KPI cards, data tables, donut & bar charts |
 
@@ -468,6 +468,9 @@ An **academic, professional** look — clean, trustworthy, and data-dense for th
 
 ### 10.4 Accessibility & responsiveness
 WCAG-AA-oriented colour contrast, visible focus rings, labelled inputs, `prefers-reduced-motion` support, and layouts tested at mobile (375px), tablet (800px), and desktop (1280px). Tables become labelled cards when there isn't room for their columns, and buttons are taller on phones.
+
+### 10.5 Light and dark theme
+Every page has a sun/moon button that switches the theme, and My Profile offers Light, Dark or Same as device. Until a person chooses, UIMS follows their device. The choice is kept in their browser (`localStorage`), so it affects nobody else and does not follow them to another device. Pages use the same classes in both themes: `index.css` changes only the colour values. Text in the dark theme was measured on every page and meets WCAG AA contrast.
 
 ---
 
@@ -489,6 +492,7 @@ src/                        # The website
 ├── lib/
 │   ├── api.js, mode.js     # Requests to the server; server or demo mode
 │   ├── helpers.js          # Formatting, search, ratings
+│   ├── theme.js            # Light or dark theme (public/theme.js sets it before the page is drawn)
 │   ├── usePageTitle.js     # Names the browser tab after the page
 │   ├── useEscape.js        # Closes open menus with Escape
 │   ├── storage.js          # Browser storage for demo mode
@@ -502,6 +506,7 @@ src/                        # The website
 │   ├── StudentModal.jsx, InternshipFeedback.jsx  # Student details; evaluation and review
 │   ├── StudentProgress.jsx, NotificationBell.jsx
 │   ├── LogoLink.jsx, ErrorBoundary.jsx
+│   ├── ThemeButton.jsx, ThemeCard.jsx  # Switch the theme; choose it on My Profile
 │   ├── DemoAccounts.jsx, DemoSwitcher.jsx, ResetDemoButton.jsx  # Demo mode only
 │   └── layout/AppLayout.jsx# Sidebar + top bar shell
 └── pages/
@@ -548,7 +553,7 @@ deploy/                     # Server set-up script and service definition
 ## 12. Testing & Verification
 
 ### 12.1 Automated tests
-Run with `npm test`. The 186 tests start from the demo data and are in the `tests/` folder:
+Run with `npm test`. The 203 tests start from the demo data and are in the `tests/` folder:
 
 | File | Tests | What it checks |
 |------|-------|----------------|
@@ -556,6 +561,7 @@ Run with `npm test`. The 186 tests start from the demo data and are in the `test
 | `rules.test.jsx` | 39 | Workflow rules: applying, placing, slots, supervisors, internships, reviews, evaluations, resumes, accounts, saved data |
 | `screens.test.jsx` | 43 | Every page opens for its role, access control, and the main tasks of each role done by clicking and typing |
 | `server-pages.test.jsx` | 9 | The pages with the server on: no demo tools for real accounts, the role switcher for demo accounts, lost connection, ended session, double clicks; the Cloudflare part |
+| `theme.test.jsx` | 17 | Light and dark theme: the button on public pages and for each role, the choice on My Profile, what is remembered |
 | `server/` (7 files) | 83 | The real server over real requests with a test database: sign-in, sessions, switching between demo accounts, what demo accounts may see and change, privacy, permissions, simultaneous changes, resumes, protection against guessing and flooding |
 
 Layout, colours and PDF display are not covered by these tests and are checked by hand.

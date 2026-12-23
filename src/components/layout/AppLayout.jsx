@@ -9,6 +9,7 @@ import { Avatar } from '../ui'
 import LogoLink from '../LogoLink'
 import NotificationBell from '../NotificationBell'
 import DemoSwitcher from '../DemoSwitcher'
+import ThemeButton from '../ThemeButton'
 import { useToast } from '../Toast'
 import { cn } from '../../lib/helpers'
 import { useEscape } from '../../lib/useEscape'
@@ -118,7 +119,7 @@ export default function AppLayout() {
       {/* Mobile sidebar */}
       {mobileOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-ink/50 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
+          <div className="absolute inset-0 bg-brand-950/60 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
           <div className="absolute inset-y-0 left-0 w-64 animate-fade-in">{SidebarInner}</div>
         </div>
       )}
@@ -126,7 +127,7 @@ export default function AppLayout() {
       {/* Main column */}
       <div className="flex min-h-screen flex-1 flex-col lg:pl-64">
         {/* Top bar */}
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-white/85 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-surface/85 px-4 backdrop-blur sm:px-6">
           <button
             type="button"
             className="rounded-lg p-2 text-muted hover:bg-slate-100 hover:text-ink lg:hidden cursor-pointer"
@@ -142,6 +143,7 @@ export default function AppLayout() {
           <div className="ml-auto flex items-center gap-2">
             {/* The header's blur confines fixed children to it, so menu backdrops use the screen size */}
             {demo && <DemoSwitcher demo={demo} onSwitch={() => { setMobileOpen(false); setUserMenu(false) }} />}
+            <ThemeButton />
             <NotificationBell />
 
             {/* User menu */}
@@ -149,17 +151,17 @@ export default function AppLayout() {
               <button
                 type="button"
                 onClick={() => setUserMenu((s) => !s)}
-                className="flex items-center gap-2 rounded-lg p-1 pr-2 transition-colors hover:bg-slate-100 cursor-pointer"
+                className="flex items-center gap-2 rounded-lg p-1 sm:pr-2 transition-colors hover:bg-slate-100 cursor-pointer"
                 aria-label="Account menu"
                 aria-expanded={userMenu}
               >
                 <Avatar name={currentUser?.name} size={34} />
-                <ChevronDown size={16} className={cn('text-muted transition-transform', userMenu && 'rotate-180')} />
+                <ChevronDown size={16} className={cn('hidden text-muted transition-transform sm:block', userMenu && 'rotate-180')} />
               </button>
               {userMenu && (
                 <>
                   <div className="fixed left-0 top-0 z-10 h-screen w-screen" onClick={() => setUserMenu(false)} />
-                  <div className="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-[var(--shadow-pop)]">
+                  <div className="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-[var(--shadow-pop)]">
                     <div className="border-b border-line px-4 py-3">
                       <p className="truncate text-sm font-semibold text-ink">{currentUser?.name}</p>
                       <p className="truncate text-xs text-muted">{currentUser?.email}</p>

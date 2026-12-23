@@ -7,6 +7,7 @@ import { useApp } from '../context/AppContext'
 import { PageHeader, Avatar, SkillTag } from '../components/ui'
 import ResumeCard from '../components/ResumeCard'
 import PasswordCard from '../components/PasswordCard'
+import ThemeCard from '../components/ThemeCard'
 import AdminDetailsCard from '../components/AdminDetailsCard'
 import BusyButton from '../components/BusyButton'
 import { TextInput, TextArea } from '../components/Form'
@@ -16,7 +17,7 @@ import { cn, isCancelled, isValidCgpa } from '../lib/helpers'
 
 function InfoCard({ icon: Icon, label, value }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-line bg-white p-4">
+    <div className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4">
       <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 text-brand-700"><Icon size={18} /></span>
       <div className="min-w-0">
         <p className="text-xs text-muted">{label}</p>
@@ -154,6 +155,7 @@ export default function Profile() {
         </>
       )}
 
+      <ThemeCard />
       <PasswordCard />
     </div>
   )

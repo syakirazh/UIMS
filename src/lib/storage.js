@@ -1,4 +1,4 @@
-// Browser storage for the prototype: records in localStorage, uploaded files in IndexedDB.
+// Browser storage: the theme, and for the prototype records in localStorage and uploaded files in IndexedDB.
 // Change the version when the shape of the data changes, so old saves are ignored.
 const DATA_KEY = 'uims.data.v1'
 const USER_KEY = 'uims.userId'
@@ -33,6 +33,11 @@ export function saveUserId(id) {
   attempt(() => sessionStorage.setItem(USER_KEY, id || ''))
   attempt(() => (id ? localStorage.setItem(USER_KEY, id) : localStorage.removeItem(USER_KEY)))
 }
+
+// ---- Theme ---------------------------------------------------------------
+const THEME_KEY = 'uims.theme' // also read by public/theme.js
+export const loadTheme = () => attempt(() => localStorage.getItem(THEME_KEY))
+export const saveTheme = (choice) => attempt(() => localStorage.setItem(THEME_KEY, choice))
 
 // ---- Uploaded files ------------------------------------------------------
 const STORE = 'files'

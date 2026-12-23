@@ -4,6 +4,7 @@ import {
   GraduationCap, ShieldCheck, ClipboardCheck, MapPin, Star, Users,
 } from 'lucide-react'
 import LogoLink from '../../components/LogoLink'
+import ThemeButton from '../../components/ThemeButton'
 import { useApp } from '../../context/AppContext'
 import { DEPARTMENTS } from '../../../shared/constants'
 import { usePageTitle } from '../../lib/usePageTitle'
@@ -35,12 +36,14 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen bg-canvas">
-      <header className="sticky top-0 z-30 border-b border-line/70 bg-white/80 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-line/70 bg-surface/80 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <LogoLink variant="dark" />
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Link to="/login" className="btn-ghost">Sign in</Link>
-            <Link to="/register" className="btn-primary">Get started</Link>
+          {/* Small phones only have room for the logo without its second line */}
+          <LogoLink variant="dark" className="max-[400px]:[&_[data-tagline]]:hidden" />
+          <div className="flex items-center sm:gap-3">
+            <ThemeButton />
+            <Link to="/login" className="btn-ghost max-sm:px-2">Sign in</Link>
+            <Link to="/register" className="btn-primary max-sm:px-3">Get started</Link>
           </div>
         </div>
       </header>
@@ -49,7 +52,7 @@ export default function Landing() {
       <section className="relative overflow-hidden">
         <div
           className="pointer-events-none absolute inset-0 -z-10"
-          style={{ background: 'radial-gradient(60% 60% at 80% 0%, #dcebf8 0%, transparent 60%), radial-gradient(50% 50% at 0% 20%, #e6fffb 0%, transparent 55%)' }}
+          style={{ background: 'radial-gradient(60% 60% at 80% 0%, var(--hero-blue) 0%, transparent 60%), radial-gradient(50% 50% at 0% 20%, var(--hero-teal) 0%, transparent 55%)' }}
         />
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24">
           <div>
@@ -111,7 +114,7 @@ export default function Landing() {
       </section>
 
       {/* Stats */}
-      <section className="border-y border-line bg-white">
+      <section className="border-y border-line bg-surface">
         <div className="mx-auto grid max-w-6xl grid-cols-2 gap-6 px-4 py-10 sm:px-6 md:grid-cols-4">
           <Stat value={stats.companies} label="Partner companies" />
           <Stat value={stats.openSlots} label="Open intake slots" />
@@ -143,7 +146,7 @@ export default function Landing() {
       </section>
 
       {/* How it works */}
-      <section className="bg-white">
+      <section className="bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
           <div className="mx-auto max-w-2xl text-center">
             <h2 className="font-display text-3xl font-bold text-ink sm:text-4xl">How it works</h2>
@@ -179,7 +182,7 @@ export default function Landing() {
             Create your student profile and start applying to companies today. It only takes a minute.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link to="/register" className="btn bg-white px-6 py-3 text-base text-brand-700 hover:bg-brand-50">
+            <Link to="/register" className="btn bg-white px-6 py-3 text-base text-brand-900 hover:bg-white/90">
               Get started <ArrowRight size={18} />
             </Link>
             <Link to="/login" className="btn px-6 py-3 text-base text-white ring-1 ring-inset ring-white/30 hover:bg-white/10">
@@ -189,7 +192,7 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className="border-t border-line bg-white">
+      <footer className="border-t border-line bg-surface">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 sm:flex-row sm:px-6">
           <LogoLink variant="dark" />
           <p className="text-sm text-muted">© 2026 USAS Internship Management System · Prototype</p>

@@ -16,7 +16,7 @@ export default function AdminDashboard() {
 
   const statusColors = {
     [APPLICATION_STATUS.APPLIED]: '#d97706',
-    [APPLICATION_STATUS.UNDER_REVIEW]: '#1f5aa0',
+    [APPLICATION_STATUS.UNDER_REVIEW]: 'var(--background-color-brand-600)',
     [APPLICATION_STATUS.APPROVED]: '#16a34a',
     [APPLICATION_STATUS.REJECTED]: '#dc2626',
     [APPLICATION_STATUS.WITHDRAWN]: '#94a3b8',
@@ -76,7 +76,7 @@ export default function AdminDashboard() {
           <h2 className="font-semibold text-ink">Placements by company</h2>
           <p className="text-sm text-muted">Internships hosted per partner</p>
           <div className="mt-5">
-            <BarList data={byCompany} color="#1f5aa0" />
+            <BarList data={byCompany} />
           </div>
         </div>
       </div>

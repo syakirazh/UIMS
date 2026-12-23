@@ -27,6 +27,9 @@ Built as a Final Year Project. The full report summary, requirements, data model
 - Approve resumes or ask for changes.
 - Follow every placement on a dashboard.
 
+**Everyone**
+- Switch between a light and a dark theme on any page, or let it follow the device.
+
 The rules are enforced on the server. For example, a full company can't take another intern, a student can have only one active internship, and a password may not contain the person's matrix or staff number.
 
 ## Tech stack

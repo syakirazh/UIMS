@@ -9,7 +9,7 @@ export function DonutChart({ data = [], size = 168, stroke = 22, centerLabel, ce
   return (
     <div className="flex items-center gap-6">
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="shrink-0 -rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#eef2f7" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" className="stroke-slate-100" strokeWidth={stroke} />
         {data.map((d) => {
           const len = (d.value / total) * circ
           const seg = (
@@ -19,7 +19,7 @@ export function DonutChart({ data = [], size = 168, stroke = 22, centerLabel, ce
               cy={size / 2}
               r={r}
               fill="none"
-              stroke={d.color}
+              style={{ stroke: d.color }}
               strokeWidth={stroke}
               strokeDasharray={`${len} ${circ - len}`}
               strokeDashoffset={-offset}
@@ -49,7 +49,7 @@ export function DonutChart({ data = [], size = 168, stroke = 22, centerLabel, ce
   )
 }
 
-export function BarList({ data = [], color = '#1f5aa0', valueSuffix = '' }) {
+export function BarList({ data = [], color = 'var(--background-color-brand-600)', valueSuffix = '' }) {
   const max = Math.max(...data.map((d) => d.value), 1)
   return (
     <div className="space-y-3">

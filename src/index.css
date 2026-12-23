@@ -25,6 +25,54 @@
   --color-muted: #475569;
   --color-line: #e2e8f0;
 
+  /* Colours the dark theme changes for one use only: brand-600 is lighter as text there,
+     but stays strong behind white button text. In light they are the normal palette. */
+  --text-color-brand-600: var(--color-brand-600);
+  --text-color-brand-700: var(--color-brand-700);
+  --text-color-brand-800: var(--color-brand-800);
+  --text-color-emerald-500: var(--color-emerald-500);
+  --text-color-emerald-600: var(--color-emerald-600);
+  --text-color-emerald-700: var(--color-emerald-700);
+  --text-color-emerald-800: var(--color-emerald-800);
+  --text-color-emerald-900: var(--color-emerald-900);
+  --text-color-amber-700: var(--color-amber-700);
+  --text-color-amber-800: var(--color-amber-800);
+  --text-color-amber-900: var(--color-amber-900);
+  --text-color-red-500: var(--color-red-500);
+  --text-color-red-600: var(--color-red-600);
+  --text-color-red-700: var(--color-red-700);
+  --text-color-red-800: var(--color-red-800);
+  --text-color-teal-600: var(--color-teal-600);
+  --text-color-teal-700: var(--color-teal-700);
+  --text-color-violet-700: var(--color-violet-700);
+  --text-color-violet-800: var(--color-violet-800);
+  --text-color-rose-700: var(--color-rose-700);
+  --background-color-brand-50: var(--color-brand-50);
+  --background-color-brand-100: var(--color-brand-100);
+  --background-color-brand-500: var(--color-brand-500);
+  --background-color-brand-600: var(--color-brand-600);
+  --background-color-brand-700: var(--color-brand-700);
+  --background-color-brand-900: var(--color-brand-900);
+  --background-color-emerald-50: var(--color-emerald-50);
+  --background-color-emerald-100: var(--color-emerald-100);
+  --background-color-amber-50: var(--color-amber-50);
+  --background-color-amber-100: var(--color-amber-100);
+  --background-color-red-50: var(--color-red-50);
+  --background-color-red-100: var(--color-red-100);
+  --background-color-teal-50: var(--color-teal-50);
+  --background-color-violet-50: var(--color-violet-50);
+  --background-color-violet-100: var(--color-violet-100);
+  --background-color-rose-50: var(--color-rose-50);
+  --border-color-brand-200: var(--color-brand-200);
+  --border-color-brand-500: var(--color-brand-500);
+  --border-color-brand-600: var(--color-brand-600);
+  --border-color-emerald-200: var(--color-emerald-200);
+  --border-color-amber-200: var(--color-amber-200);
+  --border-color-red-200: var(--color-red-200);
+  --border-color-red-300: var(--color-red-300);
+  --ring-color-brand-100: var(--color-brand-100);
+  --ring-color-brand-600: var(--color-brand-600);
+
   /* Fonts — Inter everywhere */
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-display: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -32,6 +80,108 @@
   /* Shadows */
   --shadow-card: 0 1px 2px rgba(15, 37, 64, 0.04), 0 4px 12px rgba(15, 37, 64, 0.06);
   --shadow-pop: 0 12px 28px rgba(15, 37, 64, 0.12);
+}
+
+/* ============================================================
+   Light and dark. The theme is set on <html> by public/theme.js and src/lib/theme.js.
+   Pages use the same classes in both: only these values change. Paper is always light.
+   ============================================================ */
+:root {
+  color-scheme: light;
+  --scrollbar: #cbd5e1;
+  --scrollbar-hover: #94a3b8;
+  --hero-blue: #dcebf8;
+  --hero-teal: #e6fffb;
+  --logo-mark: #0a0340;
+  --logo-left-page: #ffe607;
+  --logo-right-page: #ffffff;
+  --logo-text: #0a0340;
+}
+@media screen {
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #0b1524;
+  --color-surface: #132136;
+  --color-ink: #e6edf6;
+  --color-muted: #a3b3c7;
+  --color-line: #2a3d58;
+
+  --color-slate-50: #1a2a42;
+  --color-slate-100: #213350;
+  --color-slate-200: #2d4160;
+  --color-slate-300: #3d5373;
+  --color-slate-400: #7f93ad;
+  --color-slate-500: #94a6bd;
+  --color-slate-600: #b6c3d4;
+  --color-slate-700: #cbd5e1;
+
+  --text-color-brand-600: #7db3ea;
+  --text-color-brand-700: #9cc6f0;
+  --text-color-brand-800: #b9d7f5;
+  --text-color-emerald-500: #34d399;
+  --text-color-emerald-600: #34d399;
+  --text-color-emerald-700: #5fdcae;
+  --text-color-emerald-800: #86e5c3;
+  --text-color-emerald-900: #a7edd3;
+  --text-color-amber-700: #f3c163;
+  --text-color-amber-800: #f8cf7d;
+  --text-color-amber-900: #fbdfa6;
+  --text-color-red-500: #f98b8b;
+  --text-color-red-600: #f98b8b;
+  --text-color-red-700: #fba6a6;
+  --text-color-red-800: #fdc0c0;
+  --text-color-teal-600: #5fd6cb;
+  --text-color-teal-700: #5fd6cb;
+  --text-color-violet-700: #c0adfb;
+  --text-color-violet-800: #d0c1fd;
+  --text-color-rose-700: #fba0b4;
+  --background-color-brand-50: #17304f;
+  --background-color-brand-100: #1c3d66;
+  --background-color-brand-500: #5793d4;
+  --background-color-brand-600: #2868b3;
+  --background-color-brand-700: #1f5aa0;
+  --background-color-brand-900: #10243f;
+  --background-color-emerald-50: #0d2f2a;
+  --background-color-emerald-100: #114238;
+  --background-color-amber-50: #33270f;
+  --background-color-amber-100: #45330f;
+  --background-color-red-50: #3a1a20;
+  --background-color-red-100: #4b2028;
+  --background-color-teal-50: #0d2f33;
+  --background-color-violet-50: #2a2150;
+  --background-color-violet-100: #352a63;
+  --background-color-rose-50: #3b1a26;
+  --border-color-brand-200: #2b5485;
+  --border-color-brand-500: #5793d4;
+  --border-color-brand-600: #5793d4;
+  --border-color-emerald-200: #1d5a4b;
+  --border-color-amber-200: #6b4e17;
+  --border-color-red-200: #7a2e37;
+  --border-color-red-300: #8f3a43;
+  --ring-color-brand-100: #1c3d66;
+  --ring-color-brand-600: #5793d4;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.2);
+  --shadow-pop: 0 12px 28px rgba(0, 0, 0, 0.5);
+
+  --scrollbar: #3d5373;
+  --scrollbar-hover: #5b7294;
+  --hero-blue: #16335a;
+  --hero-teal: #0c2f36;
+  --logo-mark: #ffe607;
+  --logo-left-page: transparent;
+  --logo-right-page: transparent;
+  --logo-text: #ffffff;
+}
+}
+
+/* While the theme changes; see src/lib/theme.js */
+[data-switching], [data-switching] *, [data-switching] *::before, [data-switching] *::after { transition: none !important; }
+
+/* A company's initials, tinted with its own colour */
+.company-mark { color: var(--mark); background: color-mix(in srgb, var(--mark) 10%, transparent); }
+@media screen {
+  [data-theme="dark"] .company-mark { color: color-mix(in srgb, var(--mark) 45%, white); background: color-mix(in srgb, var(--mark) 30%, transparent); }
 }
 
 /* ============================================================
@@ -57,23 +207,23 @@
   }
   /* Consistent, visible focus for keyboard users */
   :focus-visible {
-    outline: 2px solid var(--color-brand-600);
+    outline: 2px solid var(--text-color-brand-600);
     outline-offset: 2px;
     border-radius: 4px;
   }
   /* Slim, on-brand scrollbars */
   * {
     scrollbar-width: thin;
-    scrollbar-color: #cbd5e1 transparent;
+    scrollbar-color: var(--scrollbar) transparent;
   }
   *::-webkit-scrollbar { width: 10px; height: 10px; }
   *::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
+    background: var(--scrollbar);
     border-radius: 9999px;
     border: 2px solid transparent;
     background-clip: content-box;
   }
-  *::-webkit-scrollbar-thumb:hover { background: #94a3b8; background-clip: content-box; }
+  *::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-hover); background-clip: content-box; }
 }
 
 /* ============================================================
@@ -96,8 +246,8 @@
 }
 @utility btn-primary { @apply btn bg-brand-600 text-white; &:hover { @apply bg-brand-700; } }
 @utility btn-cta { @apply btn bg-emerald-700 text-white; &:hover { @apply bg-emerald-800; } }
-@utility btn-secondary { @apply btn border border-slate-300 bg-white text-brand-700; &:hover { @apply border-brand-500 bg-slate-50; } }
-@utility btn-danger { @apply btn border border-red-300 bg-white text-red-600; &:hover { @apply bg-red-50; } }
+@utility btn-secondary { @apply btn border border-slate-300 bg-surface text-brand-700; &:hover { @apply border-brand-500 bg-slate-50; } }
+@utility btn-danger { @apply btn border border-red-300 bg-surface text-red-600; &:hover { @apply bg-red-50; } }
 @utility btn-ghost { @apply btn text-muted; &:hover { @apply bg-slate-100 text-ink; } }
 /* Taller on phones, so it is easy to tap */
 @utility btn-sm { @apply px-3 py-1.5 text-xs rounded-md max-sm:min-h-10 max-sm:min-w-10; }
@@ -110,7 +260,7 @@
 /* Forms */
 @utility label { @apply mb-1.5 block text-sm font-medium text-ink; }
 @utility input {
-  @apply w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-sm text-ink
+  @apply w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-sm text-ink
          placeholder:text-slate-500 transition-colors duration-200;
   &:focus { @apply border-brand-600 outline-none ring-4 ring-brand-600/15; }
 }
@@ -148,7 +298,7 @@
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important; /* a very short one would still give every element a transition */
   }
 }
 

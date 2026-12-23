@@ -55,7 +55,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
       <div
-        className="absolute inset-0 bg-ink/50 backdrop-blur-sm animate-fade-in"
+        className="absolute inset-0 bg-brand-950/60 backdrop-blur-sm animate-fade-in"
         onClick={requestClose}
         aria-hidden="true"
       />

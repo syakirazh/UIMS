@@ -1,5 +1,6 @@
 import { CheckCircle2, Quote } from 'lucide-react'
 import LogoLink from '../../components/LogoLink'
+import ThemeButton from '../../components/ThemeButton'
 import { usePageTitle } from '../../lib/usePageTitle'
 
 export default function AuthShell({ tabTitle, title, subtitle, children, footer }) {
@@ -46,8 +47,9 @@ export default function AuthShell({ tabTitle, title, subtitle, children, footer 
 
       {/* Form panel */}
       <div className="flex min-h-screen flex-col px-5 py-8 sm:px-10">
-        <div className="lg:hidden">
-          <LogoLink variant="dark" />
+        <div className="flex items-center justify-between">
+          <div className="lg:hidden"><LogoLink variant="dark" /></div>
+          <ThemeButton className="ml-auto" />
         </div>
         <div className="flex flex-1 items-center justify-center">
           <div className="w-full max-w-md py-8">
