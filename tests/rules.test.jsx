@@ -190,6 +190,14 @@ describe('deciding on applications', () => {
 })
 
 describe('supervisors', () => {
+  it('stay as they are, and nobody is told, when the same one is chosen again', () => {
+    signIn('admin')
+    const before = data().notifications.length
+    expect(run('assignSupervisor', 'st3', 'stf1', 'stf1').ok).toBe(true)
+    expect(student('st3').supervisor_id).toBe('stf1')
+    expect(data().notifications.length).toBe(before)
+  })
+
   it('are refused when someone else changed the student first', () => {
     signIn('admin')
     expect(run('assignSupervisor', 'st3', 'stf4', 'stf2')).toEqual(refused(/supervisor has changed/))

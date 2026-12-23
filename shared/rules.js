@@ -11,6 +11,7 @@ const normalise = (value) => String(value ?? '').trim().toLowerCase()
 const TEMPORARY_PASSWORD_NOTE = { text: 'Your password is temporary. Change it in My Profile.', link: '/app/profile' }
 // Demo accounts on the published website (marked is_demo) are shared by visitors, so their passwords stay as they are
 const DEMO_PASSWORD = 'Demo accounts share one password, so it can\'t be changed.'
+const DEMO_SIGN_IN = 'Visitors sign in to demo accounts with this, so it can\'t be changed.'
 const fail = (error, field) => ({ ok: false, error, field })
 
 // Shared by registration and the admin's account forms.
@@ -261,6 +262,7 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
     assignSupervisor: (studentId, staffId, from) => {
       const student = data.students.find((s) => s.student_id === studentId)
       if (!student || (student.supervisor_id || null) !== (from || null)) return fail(STUDENT_CHANGED)
+      if ((student.supervisor_id || null) === (staffId || null)) return { ok: true }
       if (student?.supervisor_id && student.supervisor_id !== staffId) {
         const reason = supervisorLockReason(data, studentId)
         if (reason) return fail(reason)
@@ -495,6 +497,10 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
       const conflict = isStudent ? studentConflict(data, form, userId) : staffConflict(data, form, userId)
       if (conflict) return conflict
       if (form.password && actingAsDemo) return fail(DEMO_PASSWORD, 'password')
+      if (actingAsDemo) {
+        const signInId = isStudent ? 'matrix_no' : 'staff_no'
+        if (normalise(form[signInId]) !== normalise(signInIdOf(data, user))) return fail(DEMO_SIGN_IN, signInId)
+      }
       const account = {
         ...user, name: form.name.trim(), username: form.username.trim(), email: form.email.trim(),
         password: form.password ? passwords.store(form.password) : user.password,
@@ -515,6 +521,7 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
     updateOwnDetails: (form) => {
       const conflict = accountConflict(data, form, currentUserId)
       if (conflict) return conflict
+      if (actingAsDemo && normalise(form.username) !== normalise(maps.users[currentUserId].username)) return fail(DEMO_SIGN_IN, 'username')
       const details = { name: form.name.trim(), username: form.username.trim(), email: form.email.trim() }
       setData((prev) => ({ ...prev, users: prev.users.map((u) => (u.user_id === currentUserId ? { ...u, ...details } : u)) }))
       return { ok: true }

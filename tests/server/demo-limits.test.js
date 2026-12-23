@@ -60,6 +60,16 @@ describe('a demo administrator', () => {
     expect(await (await server.browser()).login('admin')).toEqual(expect.objectContaining({ ok: true }))
   })
 
+  it('cannot change how visitors sign in to demo accounts', async () => {
+    const admin = await server.signedIn('admin')
+    const hafiz = { name: 'Hafiz Bin Omar', email: 'hafiz@student.usas.edu.my', course: 'BSc Computer Science', cgpa: '' }
+    expect(await admin.run('updateAccount', 'u13', { ...hafiz, matrix_no: 'I23990009' })).toMatchObject({ ok: false, field: 'matrix_no' })
+    expect((await admin.run('updateAccount', 'u13', { ...hafiz, name: 'Hafiz Omar', matrix_no: 'I23200041' })).ok).toBe(true)
+    const me = { name: 'Demo Admin', email: 'admin@usas.edu.my' }
+    expect(await admin.run('updateOwnDetails', { ...me, username: 'someone' })).toMatchObject({ ok: false, field: 'username' })
+    expect((await admin.run('updateOwnDetails', { ...me, username: 'admin' })).ok).toBe(true)
+  })
+
   it('opens and hears about demo resumes only', async () => {
     const [admin, real, demo] = [await server.signedIn('admin'), await server.signedIn('danial'), await server.signedIn('hafiz')]
     await real.upload()
@@ -77,6 +87,13 @@ describe('demo staff and students', () => {
     expect((await rahman.state()).data.students.map((s) => s.student_id)).toEqual(['st8'])
     expect(await rahman.run('assignSupervisor', 'st6', 'stf1', null)).toEqual(refused)
     expect((await rahman.run('assignSupervisor', 'st8', 'stf1', null)).ok).toBe(true)
+  })
+
+  it('still see their own records when a real lecturer supervises them', async () => {
+    expect((await (await server.signedIn('farah')).run('assignSupervisor', 'st8', 'stf2', null)).ok).toBe(true)
+    const { data } = await (await server.signedIn('hafiz')).state()
+    expect(data.students.map((s) => s.student_id)).toEqual(['st8'])
+    expect((await (await server.signedIn('admin')).state()).data.students.map((s) => s.student_id)).toEqual(['st8'])
   })
 
   it('may add a review to a real company\'s rating', async () => {

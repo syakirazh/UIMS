@@ -36,6 +36,15 @@ const IS_DEMO = {
   notifications: (ids, n) => ids.users.has(n.user_id),
 }
 
+// Which records a demo account receives: everything of the demo people, even what a real
+// account did to them. A real administrator may, say, give a demo student a real supervisor.
+const SHOWN = {
+  ...IS_DEMO,
+  students: (ids, s) => ids.users.has(s.user_id),
+  applications: (ids, a) => ids.students.has(a.student_id),
+  internships: (ids, i) => ids.students.has(i.student_id),
+}
+
 // A demo student's review adds to the company's rating, and changes nothing else about it
 const onlyRatingChanged = (key, before, after) => key === 'companies' && before && after &&
   JSON.stringify({ ...before, rating_breakdown: null }) === JSON.stringify({ ...after, rating_breakdown: null })
@@ -61,7 +70,7 @@ export function touchesRealRecords(before, after) {
 // What a demo account receives: the demo records and every company
 export function demoRecords(data) {
   const ids = demoIds(data)
-  const keep = Object.fromEntries(Object.entries(IS_DEMO).map(([key, isDemo]) => [key, data[key].filter((r) => isDemo(ids, r))]))
+  const keep = Object.fromEntries(Object.entries(SHOWN).map(([key, shown]) => [key, data[key].filter((r) => shown(ids, r))]))
   return { ...data, ...keep, companies: data.companies }
 }
 

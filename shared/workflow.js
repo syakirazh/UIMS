@@ -30,7 +30,8 @@ export function formatDate(iso) {
   if (!iso) return '—'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  return `${String(d.getDate()).padStart(2, '0')} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`
+  // 'YYYY-MM-DD' is read as midnight UTC, so the local day would be the day before west of UTC
+  return `${String(d.getUTCDate()).padStart(2, '0')} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`
 }
 
 // ---- Workflow rules ------------------------------------------------------
