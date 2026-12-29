@@ -1,109 +1,105 @@
-# UIMS — USAS Internship Management System
+# UIMS - USAS Internship Management System
 
-A web application that manages internship placements at Universiti Sultan Azlan Shah (USAS). Students find host companies and apply. Academic supervisors review the applications, place students and evaluate them. Administrators manage accounts, companies and resumes.
+A web application that manages internship placements at Universiti Sultan Azlan Shah (USAS). Students sign in with their USAS Virtual Campus account, browse verified host companies, apply, and track placements. Academic supervisors review applications, place students, and record evaluations. Administrators manage accounts, companies, and resumes.
 
-Built as a Final Year Project. The full report summary, requirements, data model and design notes are in [UIMS.md](UIMS.md).
-
-**Live website:** https://uims-usas.pages.dev
+Built as a Final Year Project. For the module layout and design tokens, see [ARCHITECTURE.md](ARCHITECTURE.md). For release history, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Features
 
 **Students**
-- Register with a USAS student email and matrix number (`I` or `D` followed by 8 digits), and sign in with the matrix number.
+- Sign in with their USAS matrix number and Virtual Campus password (no separate registration required).
+- View read-only profile details synced from Virtual Campus, including course, matrix number, CGPA, and GPA history chart.
 - Upload a resume (PDF, under 1 MB) for an administrator to approve.
-- Browse host companies with their criteria, allowance, intake slots and ratings.
-- Apply once they have an approved resume and an academic supervisor, then track each application.
-- See their internship and their supervisor's evaluation, and review the company afterwards.
+- Browse host companies with criteria, allowance, intake slots, and ratings.
+- Track applications, weekly logbooks, internship status, and supervisor evaluations.
 
 **Lecturers (academic supervisors)**
-- Sign in with a 4-digit staff number.
-- Take students under supervision and review their applications.
-- Place a student at a company, which creates the internship record and closes their other applications.
-- Start, complete or cancel internships, and record evaluations.
+- Sign in with a 4-digit staff number and UIMS password.
+- Review applications from assigned students, place them, and manage internship lifecycle.
+- Record academic evaluations and review weekly logbooks.
 
 **Administrators**
-- Create student and lecturer accounts, and assign supervisors.
+- Create and manage student and staff accounts, and assign supervisors.
 - Register and edit host companies.
-- Approve resumes or ask for changes.
-- Follow every placement on a dashboard.
+- Review submitted resumes and monitor system-wide placements.
 
 **Everyone**
-- Switch between a light and a dark theme on any page, or let it follow the device.
-
-The rules are enforced on the server. For example, a full company can't take another intern, a student can have only one active internship, and a password may not contain the person's matrix or staff number.
+- Collapsible sidebar navigation with quick jump (`Ctrl+K`), notification bell, language toggle (`EN` / `BM`), and light/dark/system theme switcher.
+- Offline fallback page (`public/offline.html`) powered by a custom service worker (`public/uims-service-worker.js`).
 
 ## Tech stack
 
 | Part | Technology |
 |------|------------|
-| Website | React 18, Vite 6, Tailwind CSS 4, React Router 7, lucide-react |
-| Server | Node.js, Express 5 |
-| Database | PostgreSQL |
-| Tests | Vitest, React Testing Library, PGlite for the server tests |
-| Hosting | Cloudflare Pages for the website, a Linux server with Caddy for the API |
+| Frontend | Next.js 15 (App Router), React 18, TypeScript, Tailwind CSS 4, lucide-react |
+| Server | Node.js, Express 5, TypeScript (`tsx`) |
+| Database | PostgreSQL (production) / PGlite (local demo DB), Drizzle ORM schema |
+| Tests | Vitest, React Testing Library, Playwright config |
 
-The workflow rules live in `shared/rules.js` and are used by both the server and the stand-alone demo, so the two always agree.
+Workflow rules live in `shared/rules.ts` and are shared between the Express server and browser demo mode so both stay consistent.
 
-```
-Browser ──► Cloudflare Pages (website files, /api passed on) ──► Express server ──► PostgreSQL
+```text
+Browser -> Next.js 15 App Router (/api/* rewrite) -> Express 5 API -> PostgreSQL / PGlite
 ```
 
 ## Getting started
 
-You need Node.js 22.12 or newer.
+Requires Node.js 22.12 or newer.
 
 ```bash
 npm install
 ```
 
-**Demo mode** (no server, sample data kept in the browser):
+### Demo mode (browser only)
+
+Runs with sample data stored in the browser (`NEXT_PUBLIC_USE_SERVER` unset or `false`):
 
 ```bash
 npm run dev
 ```
 
-Then open http://localhost:5173.
+Open `http://localhost:3000`.
 
-**With the server** (two terminals):
+### Server mode (local API + Virtual Campus login)
+
+Create `.env.local`:
+
+```env
+NEXT_PUBLIC_USE_SERVER=true
+```
+
+Start the API server and Next.js in separate terminals:
 
 ```bash
 npm run server
-npm run dev:server
+npm run dev
 ```
 
-Without a `DATABASE_URL`, the server keeps a small local test database with the demo accounts in `.uims-database/`. Delete that folder to start again.
+Without a `DATABASE_URL`, the backend creates a local PGlite database in `.uims-database/`.
 
-## Demo accounts (local only)
+## Scripts
 
-These exist only in demo mode and in the local test database, not on the live website. The password for all of them is `uims2026`. In demo mode, the login page has buttons for them, and "Switch role" in the top bar moves between them.
-
-| Signs in with | Who | Role |
-|---------------|-----|------|
-| `I21200001` | Aisyah Binti Karim | Student on an internship |
-| `I23200041` | Hafiz Bin Omar | New student, no resume yet |
-| `0001` | Dr. Rahman Hashim | Lecturer with students to place |
-| `0002` | Ms. Farah Aziz | Lecturer with interns to evaluate |
-| `admin` | System Administrator | Administrator |
-
-## Tests
-
-```bash
-npm test
-```
-
-The tests cover the workflow rules, every page for each role, the website with the server switched on, and the real server over real requests with a test database.
+| Command | Purpose |
+|---------|---------|
+| `npm run dev` | Start Next.js dev server |
+| `npm run server` | Start Express API server in watch mode |
+| `npm run server:start` | Start Express API server once |
+| `npm run build` | Production build |
+| `npm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) |
+| `npm test` | Run Vitest unit and server tests |
 
 ## Project structure
 
-```
-src/         The website: pages per role, components, and the server and demo providers
-shared/      Workflow rules, constants and sample companies, used by the website and the server
-server/      Express app, request checks, database schema and management commands
-functions/   Cloudflare function that passes /api requests to the server
-deploy/      Server set-up and hardening scripts, and the service definition
-tests/       Automated tests
+```text
+src/         Next.js App Router pages, views, modular components, providers, and browser helpers
+shared/      TypeScript types, constants, workflow predicates, and shared business rules
+server/      Express 5 API, Virtual Campus auth/slip parsers, audit logging, and database layer
+public/      Brand SVG marks, icons, theme bootstrap script, offline page, and service worker
+tests/       Automated unit and server access tests
 ```
 
-## Deployment
+## Privacy & security
 
-Publishing the website and setting up the server are described in the "Publishing" part of [UIMS.md](UIMS.md) (Appendix A). The server's address and the key between Cloudflare and the server are kept as settings there and on the server. They are not in this repository.
+- Student profile details synced from Virtual Campus are read-only in UIMS.
+- Exam slip parsing scans only GPA and CGPA values and never stores or logs IC numbers, home addresses, or login passwords.
+- Local secrets (`.env.local`), local database files (`.uims-database/`), and private local HTML snapshots are excluded in `.gitignore`.

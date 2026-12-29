@@ -28,10 +28,10 @@ cp -r "$source"/{server,shared,package.json,package-lock.json} /opt/uims/
 (cd /opt/uims && npm ci --omit=dev --no-audit --no-fund)
 chmod -R a+rX /opt/uims
 
-# "sudo uims-admin create-admin ..." and the other commands in server/manage.js
+# "sudo uims-admin create-admin ..." and the other commands in server/manage.ts
 cat > /usr/local/bin/uims-admin <<'ADMIN'
 #!/bin/bash
-cd /opt/uims && exec sudo -u uims env "$(grep ^DATABASE_URL= /etc/uims.env)" node server/manage.js "$@"
+cd /opt/uims && exec sudo -u uims env "$(grep ^DATABASE_URL= /etc/uims.env)" ./node_modules/.bin/tsx server/manage.ts "$@"
 ADMIN
 chmod 755 /usr/local/bin/uims-admin
 

@@ -85,7 +85,7 @@ describe('students', () => {
       phone: '019', cgpa: '3.1', bio: 'Hi', skills: ['SQL', ' '], supervisor_id: 'stf1', resume: { status: 'approved' }, matrix_no: 'X',
     })).ok).toBe(true)
     expect((await student.state()).data.students).toEqual([expect.objectContaining({
-      student_id: 'st8', phone: '019', cgpa: 3.1, bio: 'Hi', skills: ['SQL'], supervisor_id: null, resume: null, matrix_no: 'I23200041',
+      student_id: 'st8', phone: '019', cgpa: null, bio: 'Hi', skills: ['SQL'], supervisor_id: null, resume: null, matrix_no: 'I23200041',
     })])
     expect((await student.run('applyToCompany', 'st8', 'c5', MOTIVATION)).error).toMatch(/resume must be approved/)
   })

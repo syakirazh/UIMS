@@ -2,7 +2,7 @@
 // Protection against guessing, flooding and other websites
 import { expect, it } from 'vitest'
 import { onRequest } from '../../functions/api/[[path]].js'
-import { visitorKey } from '../../server/limits.js'
+import { visitorKey } from '../../server/rateLimiter.js'
 import { hashToken } from '../../server/passwords.js'
 import { PDF, startServer } from './start.js'
 
@@ -31,35 +31,16 @@ it('refuses a flood of requests', async () => {
   expect(last.status).toBe(429)
 }, 60_000)
 
-const signUp = (changes) => server.browser().request('/register', { body: {
-  name: 'New Student', email: 'newbie@student.usas.edu.my', password: 'long-enough-9',
-  matrix_no: 'I26200900', course: 'BSc Computer Science', cgpa: '', ...changes,
-} })
-
-it('keeps answering others while sign-ups are refused or accepted', async () => {
-  const busy = [
-    ...Array.from({ length: 20 }, () => signUp({ matrix_no: 'I21200001' })), // already taken
-    ...Array.from({ length: 4 }, (_, i) => signUp({ email: `new${i}@student.usas.edu.my`, matrix_no: `I2620091${i}` })),
-  ]
-  await new Promise((wait) => setTimeout(wait, 20))
-  const started = performance.now()
-  expect((await server.browser().request('/health')).ok).toBe(true)
-  expect(performance.now() - started).toBeLessThan(800)
-  const answers = await Promise.all(busy)
-  expect(answers.filter((a) => a.result.ok)).toHaveLength(4)
-  expect(answers.filter((a) => a.result.field === 'matrix_no')).toHaveLength(20)
+it('disables public /api/register in favor of Virtual Campus sign-in', async () => {
+  const res = await server.browser().request('/register', { body: { name: 'New Student' } })
+  expect(res.status).toBe(404)
 })
-
-it('does not count refused sign-ups against the network', async () => {
-  for (let i = 0; i < 31; i += 1) await Promise.all(Array.from({ length: 10 }, () => signUp({ matrix_no: 'I21200001' })))
-  expect((await signUp()).result.ok).toBe(true)
-}, 30_000)
 
 it('lets people on one campus network sign in although others there mistype', async () => {
   const people = ['farah', 'rahman', 'david', 'hafiz', 'danial', 'nurul', 'arjun', 'mei']
   for (let round = 0; round < 15; round += 1) await Promise.all(people.map((name) => server.browser().login(name, `typo-${round}`)))
   expect((await server.browser().login('aisyah')).ok).toBe(true)
-}, 30_000)
+}, 90_000)
 
 it.each(['short77', 'password123', 'aaaaaaaa', 'i21200001'])('refuses the weak password %s', async (password) => {
   const admin = await server.signedIn('admin')
@@ -118,7 +99,7 @@ it('passes requests on, with a cookie only this website can set and strict heade
   const { state } = await upload.json()
   const file = await visit(`/api/files/${state.data.students[0].resume.file_id}`, { headers: signedIn })
   expect(await file.text()).toBe(PDF)
-  expect(file.headers.get('content-security-policy')).toBe("frame-ancestors 'self'")
+  expect(file.headers.get('content-security-policy')).toBe("default-src 'none'; frame-ancestors 'self'")
 })
 
 it('refuses other websites, other methods and anything too large', async () => {

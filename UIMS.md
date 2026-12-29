@@ -1,5 +1,5 @@
 # USAS Internship Management System (UIMS)
-### Final Year Project — Report Summary & Reference Document
+### Final Year Project - Report Summary & Reference Document
 
 > A web-based system that lets Universiti Sultan Azlan Shah (USAS) students find and apply for internship placements, lets academic supervisors review and place them, and lets administrators manage companies and staff. This document summarises the implemented system to support writing the FYP report.
 
@@ -9,7 +9,7 @@
 
 The **USAS Internship Management System (UIMS)** is a web application that digitises and centralises the university's industrial internship placement process. Traditionally, matching students to host companies, tracking applications, assigning academic supervisors, and collecting post-placement evaluations is handled through scattered emails, spreadsheets, and paper forms. UIMS replaces this with a single role-based platform.
 
-The system supports **three user roles** — Student, Staff (academic supervisor), and Administrator. Students browse a directory of vetted host companies and apply directly; academic supervisors take students under their supervision, review their applications, and assign successful students to companies (creating an official internship record); administrators register companies and create student and staff accounts. After a placement, students submit a company review and supervisors record an evaluation, closing the feedback loop.
+The system supports **three user roles**: Student, Staff (academic supervisor), and Administrator. Students browse a directory of vetted host companies and apply directly; academic supervisors take students under their supervision, review their applications, and assign successful students to companies (creating an official internship record); administrators register companies and create student and staff accounts. After a placement, students submit a company review and supervisors record an evaluation, closing the feedback loop.
 
 The system is implemented as a **single-page application (SPA)** using React and Tailwind CSS, connected to a **Node.js/Express server** with a normalised **PostgreSQL** database. It can also run as a stand-alone demo in the browser, without the server.
 
@@ -31,7 +31,7 @@ Industrial training (internship) is a mandatory component of most USAS undergrad
 2. To allow students to **self-register**, browse host companies with full details (criteria, allowance, ratings), and **apply online**.
 3. To allow staff to **supervise students**, **review applications**, and **assign students to companies**, automatically creating internship records.
 4. To allow administrators to **register companies** and **create student and staff accounts**, and to monitor placements through a dashboard.
-5. To capture **post-placement feedback** — student reviews of companies and supervisor evaluations of students.
+5. To capture **post-placement feedback**: student reviews of companies and supervisor evaluations of students.
 
 ### 2.4 Scope
 **In scope:** user registration/login, role-based dashboards, company directory and application, supervisor assignment and placement, internship records, reviews and evaluations, company/user/internship management, and analytics dashboards.
@@ -48,7 +48,7 @@ Industrial training (internship) is a mandatory component of most USAS undergrad
 | **Staff** | Created by the Administrator. Acts as an **academic supervisor**. | Take students under supervision, review their applications, assign them to companies, evaluate interns. |
 | **Administrator** | Seeded into the system ("created by the developer"). | Create student and staff accounts, register companies, monitor all placements and users. |
 
-> **Design decision:** Earlier the design split staff into *Coordinator* and *Supervisor*. The final design **unifies them into one Staff role** — every staff member is an academic supervisor who manages their own students end-to-end.
+> **Design decision:** Earlier the design split staff into *Coordinator* and *Supervisor*. The final design **unifies them into one Staff role**: every staff member is an academic supervisor who manages their own students end-to-end.
 
 ---
 
@@ -59,7 +59,7 @@ Industrial training (internship) is a mandatory component of most USAS undergrad
 - FR-S2: Log in with their matrix number and password / log out.
 - FR-S3: View a personal dashboard (progress line with the next step, current internship, recent applications, suggested companies). The main button opens the internship while the student has an active one, otherwise the company directory.
 - FR-S4: Browse a **directory of companies**; filter by field and search by name/field/location.
-- FR-S5: View a company's **full details** — description, selection criteria, valued skills, estimated monthly allowance, intern rating breakdown, past-intern reviews, and contact email.
+- FR-S5: View a company's **full details**: description, selection criteria, valued skills, estimated monthly allowance, intern rating breakdown, past-intern reviews, and contact email.
 - FR-S6: **Apply** to a company with a motivation statement. Not available while the student has an active (pending or ongoing) internship; re-applying after a rejection is allowed. Requires an approved resume (FR-S11) and an academic supervisor; until then the company page says what is missing instead of offering Apply.
 - FR-S7: Track all applications and their status; **withdraw** a pending application (after confirming).
 - FR-S8: View internship details, including the supervisor's evaluation.
@@ -74,9 +74,9 @@ Industrial training (internship) is a mandatory component of most USAS undergrad
 - FR-T2: View a dashboard (students supervised, applications to review, ongoing internships, evaluations due).
 - FR-T3: **Take a student under supervision** (assign self as the student's academic supervisor) from a searchable list of unsupervised students.
 - FR-T4: **Review applications** submitted by their own supervised students. If the student is moved to another supervisor in the meantime, the decision is refused.
-- FR-T5: **Assign a student to a company** (approve an application), specifying start/end dates (the start date cannot be in the past) — this creates an internship record with the staff as supervisor. Refused if the student already has an active internship or the company has no intake slots left. The student's other open applications are withdrawn automatically.
+- FR-T5: **Assign a student to a company** (approve an application), specifying start/end dates (the start date cannot be in the past); this creates an internship record with the staff as supervisor. Refused if the student already has an active internship or the company has no intake slots left. The student's other open applications are withdrawn automatically.
 - FR-T6: **Reject** an application with feedback (required), or mark it *under review*.
-- FR-T7: **Evaluate** an intern — rate company performance, professional score, and write a suitability note. Available once the internship has started. The supervisor who wrote it can **correct it** later; the student is notified and the date of the change is shown.
+- FR-T7: **Evaluate** an intern: rate company performance, professional score, and write a suitability note. Available once the internship has started. The supervisor who wrote it can **correct it** later; the student is notified and the date of the change is shown.
 - FR-T8: Mark a pending internship as started, and an ongoing internship as completed (each after confirming). Started before its planned start date, the internship records today as its start date; completed before its planned end date, it records today as its end date (unless that is the day it started, since the end must come after the start).
 - FR-T9: Remove a student from supervision (after confirming), unless they have an active or unevaluated internship.
 - FR-T10: **View the resume** of any student they supervise.
@@ -95,7 +95,7 @@ Industrial training (internship) is a mandatory component of most USAS undergrad
 - FR-A6: View all students and staff (with supervisor assignment and placement status), searchable by name, username, email, matrix number, course, department or supervisor.
 - FR-A7: View all internships across the university, with filtering and search (by student, matrix number, company, field or supervisor).
 - FR-A8: **Assign, change or remove a student's supervisor**, seeing each staff member's department and current number of students. Students without a supervisor are listed separately. A supervisor cannot be changed while the student has an active or unevaluated internship.
-- FR-A9: **Review student resumes** — view the PDF, then approve it or ask for a new one with feedback. The list is searchable.
+- FR-A9: **Review student resumes**: view the PDF, then approve it or ask for a new one with feedback. The list is searchable.
 - FR-A10: Receive in-app notifications when a resume is submitted, when a student without a supervisor applies, or when a staff member removes a student from supervision.
 - FR-A11: **Read the supervisor's evaluation and the student's review** of any internship, from the Internships page (read-only).
 - FR-A12: **Change their own name, username and email** in My Profile.
@@ -267,12 +267,12 @@ erDiagram
 
 ### 8.2 Relationships (summary)
 - **User → Student / Staff / Administrator:** one-to-one (each user account has exactly one role profile).
-- **Staff → Student:** one-to-many (`Student.supervisor_id`) — a staff member is the academic supervisor of many students.
-- **Administrator → Company:** one-to-many — the admin registers companies.
-- **Student → Application** and **Company → Application:** one-to-many — a student applies to many companies; a company receives many applications.
-- **Student / Staff / Company → Internship:** one-to-many — a student undertakes internships, a staff supervises them, a company hosts them.
-- **Internship → Student_Review / Supervisor_Comment:** one-to-one — a placement has at most one student review (once completed) and one supervisor evaluation (once started).
-- **User → Notification:** one-to-many — each user has their own in-app notifications.
+- **Staff → Student:** one-to-many (`Student.supervisor_id`); a staff member is the academic supervisor of many students.
+- **Administrator → Company:** one-to-many; the admin registers companies.
+- **Student → Application** and **Company → Application:** one-to-many; a student applies to many companies; a company receives many applications.
+- **Student / Staff / Company → Internship:** one-to-many; a student undertakes internships, a staff supervises them, a company hosts them.
+- **Internship → Student_Review / Supervisor_Comment:** one-to-one; a placement has at most one student review (once completed) and one supervisor evaluation (once started).
+- **User → Notification:** one-to-many; each user has their own in-app notifications.
 
 ### 8.3 Data Dictionary
 
@@ -445,7 +445,7 @@ flowchart TD
 ## 10. UI/UX Design
 
 ### 10.1 Design direction
-An **academic, professional** look — clean, trustworthy, and data-dense for the management dashboards, with a welcoming public landing/auth experience.
+An **academic, professional** look: clean, trustworthy, and data-dense for the management dashboards, with a welcoming public landing/auth experience.
 
 ### 10.2 Design system (style guide)
 | Element | Specification |
@@ -544,7 +544,7 @@ deploy/                     # Server set-up script and service definition
 - **Authorisation:** the server decides from the session who is acting, never from what the request claims. Students only act for themselves, staff only for their own students, and administrators cannot change each other's accounts. A resume opens only for the student, their current supervisor and administrators.
 - **Privacy:** other students' reviews arrive without names, and staff see only basic details of students who have no supervisor yet.
 - **Role-based routing:** routes under `/app` are wrapped in guards that redirect unauthorised roles; the dashboard and the shared `/app/applications` route render different components per role.
-- **Business logic** lives in `shared/rules.js` as **actions** — e.g. `applyToCompany`, `assignSupervisor`, `assignToCompany` (creates an internship), `rejectApplication`, `cancelPlacement`, `saveReview`, `saveEvaluation`, `submitResume`, `reviewResume`, `saveCompany`, `createStudentAccount`, `createStaffAccount`, `updateAccount`. Actions that can be refused return `{ ok, error }`, and check the current status first, so two people acting at once cannot overwrite each other.
+- **Business logic** lives in `shared/rules.js` as **actions**: e.g. `applyToCompany`, `assignSupervisor`, `assignToCompany` (creates an internship), `rejectApplication`, `cancelPlacement`, `saveReview`, `saveEvaluation`, `submitResume`, `reviewResume`, `saveCompany`, `createStudentAccount`, `createStaffAccount`, `updateAccount`. Actions that can be refused return `{ ok, error }`, and check the current status first, so two people acting at once cannot overwrite each other.
 - **Error recovery:** a change is saved completely or not at all. If the server cannot be reached, the page says so, keeps what the person typed, and lets them try again. Buttons ignore further clicks while they wait.
 - **Company rating** is computed from a 1★–5★ breakdown and shown as an average with review count (e.g. "4.4 (20)") on the directory and as a full distribution on the company page.
 
@@ -607,11 +607,11 @@ Demo accounts are kept apart from real records, and the server checks every chan
 ---
 
 ## 14. Limitations
-1. **Email addresses are not verified** — someone could register with a student email that is not theirs. An administrator still checks their resume before they can apply.
-2. **No self-service password recovery** — an administrator sets a new temporary password.
-3. **In-app notifications only** — no email/SMS alerts on status changes. Open pages update once a minute.
-4. **One server** — if it stops, the website cannot load records until it is back. The database is copied every night on the same server.
-5. **Fixed date in demo mode** — the demo treats 3 June 2026 as "today" so the sample data stays meaningful. The published system uses the real date in Malaysia.
+1. **Email addresses are not verified**: someone could register with a student email that is not theirs. An administrator still checks their resume before they can apply.
+2. **No self-service password recovery**: an administrator sets a new temporary password.
+3. **In-app notifications only**: no email/SMS alerts on status changes. Open pages update once a minute.
+4. **One server**: if it stops, the website cannot load records until it is back. The database is copied every night on the same server.
+5. **Fixed date in demo mode**: the demo treats 3 June 2026 as "today" so the sample data stays meaningful. The published system uses the real date in Malaysia.
 
 ---
 
@@ -620,20 +620,20 @@ Demo accounts are kept apart from real records, and the server checks every chan
 2. **Backups on another server**, and monitoring that warns when the system stops.
 3. **Wider document management**, such as offer letters and reports, alongside the resume upload already included.
 4. **Email/SMS notifications** for application and placement status changes.
-5. **Reporting & export** — downloadable PDF/Excel placement reports for the administrator.
+5. **Reporting & export**: downloadable PDF/Excel placement reports for the administrator.
 6. **Smart matching/recommendations** between student skills and company criteria.
-7. **CI/CD** — run the automated tests on every change, and test in several real browsers.
+7. **CI/CD**: run the automated tests on every change, and test in several real browsers.
 8. **Mobile application** version.
 
 ---
 
 ## 16. Conclusion
 
-UIMS demonstrates a complete, role-based workflow for managing university internships — from company registration and student application through supervisor-driven placement to post-placement evaluation. Its server enforces every rule on a relational database with secure authentication, while the same rules also run in a stand-alone demo. The system meets all stated objectives within the defined scope and provides a solid foundation for future development.
+UIMS demonstrates a complete, role-based workflow for managing university internships: from company registration and student application through supervisor-driven placement to post-placement evaluation. Its server enforces every rule on a relational database with secure authentication, while the same rules also run in a stand-alone demo. The system meets all stated objectives within the defined scope and provides a solid foundation for future development.
 
 ---
 
-## Appendix A — How to Run the Project
+## Appendix A: How to Run the Project
 1. Install **Node.js** (LTS, version 22.12 or newer) if not already installed.
 2. Open the project folder in a terminal (or VS Code).
 3. Install dependencies (first time only): `npm install`
@@ -646,7 +646,7 @@ UIMS demonstrates a complete, role-based workflow for managing university intern
 - **Server:** copy `server/`, `shared/`, `deploy/`, `package.json` and `package-lock.json` to the server and run `deploy/setup-server.sh` there; the top of the script explains its options. Running it again installs a newer version and keeps the data. `deploy/harden-server.sh` applies the security settings of the server.
 - **On the server:** `sudo uims-admin create-admin <username> <email> "<full name>"`, `sudo uims-admin reset-password <username>`, `sudo journalctl -u uims` for its log. Nightly database copies are in `/var/backups/uims`.
 
-## Appendix B — Suggested Report Chapter Mapping
+## Appendix B: Suggested Report Chapter Mapping
 | Report chapter | Use sections |
 |----------------|--------------|
 | Ch.1 Introduction | §2 (Background, Problem, Objectives, Scope) |

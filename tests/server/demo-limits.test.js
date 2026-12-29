@@ -104,4 +104,22 @@ describe('demo staff and students', () => {
     const [{ rating_breakdown: after }] = await server.db.query("select rating_breakdown from companies where company_id = 'c2'")
     expect(after[4]).toBe(before[4] + 1)
   })
+
+  it('places a demo student without taking a real company\'s places', async () => {
+    const [student, staff, admin, real] = [
+      await server.signedIn('hafiz'), await server.signedIn('rahman'), await server.signedIn('admin'), await server.signedIn('farah'),
+    ]
+    const company = async () => (await real.state()).data.companies.find((c) => c.company_id === 'c5')
+    const before = await company()
+    await student.upload()
+    const resume = (await student.state()).data.students[0].resume
+    expect((await admin.run('reviewResume', 'st8', resume, { approved: true, note: '' })).ok).toBe(true)
+    expect((await staff.run('assignSupervisor', 'st8', 'stf1', null)).ok).toBe(true)
+    expect((await student.run('applyToCompany', 'st8', 'c5', 'I would like to learn how your teams work.')).ok).toBe(true)
+    const application = (await student.state()).data.applications.at(-1)
+    expect((await staff.run('assignToCompany', application.application_id, { staffId: 'stf1', startDate: '2026-07-01', endDate: '2026-12-31', note: '' })).ok).toBe(true)
+    expect(await company()).toMatchObject({
+      slotsLeft: before.slotsLeft, internsCount: before.internsCount, applicantsCount: before.applicantsCount,
+    })
+  })
 })

@@ -1,4 +1,4 @@
-// Small rules and calculations in src/lib/helpers.js
+// Small rules and calculations in src/lib/helpers.ts
 import { describe, expect, it } from 'vitest'
 import {
   companyRating, formatDate, isMatrixNo, isStaffNo, isStudentEmail, isValidCgpa, matchesSearch, passwordProblem,
@@ -68,7 +68,7 @@ describe('what is shown', () => {
 
   it('formats dates and allowances', () => {
     expect(formatDate('2026-06-03')).toBe('03 Jun 2026')
-    expect(formatDate(null)).toBe('—')
+    expect(formatDate(null)).toBe('-')
     expect(savedOn({ date_created: '2026-01-28' })).toBe('Recorded 28 Jan 2026')
     expect(savedOn({ date_created: '2026-01-28', date_updated: '2026-06-03' })).toBe('Recorded 28 Jan 2026 · Edited 03 Jun 2026')
     expect(salaryRange(1000, 1500)).toBe('RM 1,000 – 1,500')
