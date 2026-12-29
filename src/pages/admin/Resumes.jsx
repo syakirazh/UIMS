@@ -20,7 +20,7 @@ const TABS = [
 ]
 
 export default function Resumes() {
-  const { data, lookups, actions } = useApp()
+  const { counted: data, lookups, actions } = useApp()
   const toast = useToast()
   const [tab, setTab] = useState(RESUME_STATUS.SUBMITTED)
   const [search, setSearch] = useState('')

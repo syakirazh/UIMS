@@ -4,6 +4,7 @@ import { Building2, Plus, MapPin, User, Briefcase, Users2, ChevronRight } from '
 import { useApp } from '../../context/AppContext'
 import { PageHeader, CompanyMark, EmptyState } from '../../components/ui'
 import CompanyFormModal from '../../components/CompanyFormModal'
+import DemoBadge from '../../components/DemoBadge'
 import SearchBox from '../../components/SearchBox'
 import { matchesSearch } from '../../lib/helpers'
 
@@ -34,6 +35,7 @@ export default function Companies() {
                 <h3 className="truncate font-semibold text-ink transition-colors group-hover:text-brand-700">{c.company_name}</h3>
                 <p className="truncate text-sm text-muted">{c.field_of_work}</p>
               </div>
+              <DemoBadge of={c} />
               <ChevronRight size={18} className="text-slate-300" />
             </div>
             <div className="mt-3 space-y-1.5 text-sm text-muted">

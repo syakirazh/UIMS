@@ -77,14 +77,14 @@ Industrial training (internship) is a mandatory component of most USAS undergrad
 - FR-T5: **Assign a student to a company** (approve an application), specifying start/end dates (the start date cannot be in the past) — this creates an internship record with the staff as supervisor. Refused if the student already has an active internship or the company has no intake slots left. The student's other open applications are withdrawn automatically.
 - FR-T6: **Reject** an application with feedback (required), or mark it *under review*.
 - FR-T7: **Evaluate** an intern — rate company performance, professional score, and write a suitability note. Available once the internship has started. The supervisor who wrote it can **correct it** later; the student is notified and the date of the change is shown.
-- FR-T8: Mark a pending internship as started, and an ongoing internship as completed (each after confirming). Started before its planned start date, the internship records today as its start date; completed before its planned end date, it records today as its end date (unless that is the day it started, since the end must come after the start).
+- FR-T8: Mark a pending internship as started, and an ongoing internship as completed (each after confirming). Started before its planned start date, the internship records today as its start date; completed before its planned end date, it records today as its end date.
 - FR-T9: Remove a student from supervision (after confirming), unless they have an active or unevaluated internship.
 - FR-T10: **View the resume** of any student they supervise.
 - FR-T11: Receive in-app notifications when their students apply, withdraw an application or submit a review, and when students are assigned to or moved from them.
 - FR-T12: Open the matching list directly from the dashboard figures (to review, ongoing, evaluations due).
 - FR-T13: Open a **student's profile** from the applications list or student list: matrix number, CGPA, phone, email, bio, skills and resume.
-- FR-T13: **Cancel a placement** that is pending or ongoing, with a reason the student can read. The intake slot is freed, the related application is closed, and the student can apply again.
-- FR-T14: **Search** their own students by name, matrix number, course or company.
+- FR-T14: **Cancel a placement** that is pending or ongoing, with a reason the student can read. The intake slot is freed, the related application is closed, and the student can apply again.
+- FR-T15: **Search** their own students by name, matrix number, course or company.
 
 ### 4.3 Administrator
 - FR-A1: Log in with their username and password / log out. Only administrators sign in with a username.
@@ -96,7 +96,7 @@ Industrial training (internship) is a mandatory component of most USAS undergrad
 - FR-A7: View all internships across the university, with filtering and search (by student, matrix number, company, field or supervisor).
 - FR-A8: **Assign, change or remove a student's supervisor**, seeing each staff member's department and current number of students. Students without a supervisor are listed separately. A supervisor cannot be changed while the student has an active or unevaluated internship.
 - FR-A9: **Review student resumes** — view the PDF, then approve it or ask for a new one with feedback. The list is searchable.
-- FR-A10: Receive in-app notifications when a resume is submitted, when a student without a supervisor applies, or when a staff member removes a student from supervision.
+- FR-A10: Receive in-app notifications when a student registers and needs a supervisor, when a resume is submitted, or when a staff member removes a student from supervision.
 - FR-A11: **Read the supervisor's evaluation and the student's review** of any internship, from the Internships page (read-only).
 - FR-A12: **Change their own name, username and email** in My Profile.
 
@@ -287,6 +287,7 @@ erDiagram
 | role | string | `student` \| `staff` \| `administrator` |
 | name | string | Full name |
 | is_demo | boolean | Server only: a demo account on the published website, which can switch to other demo accounts (default false) |
+| made_in_demo | boolean | Server only: a demo account that a visitor created, so a visitor may remove it again (default false) |
 
 **STUDENT**
 
@@ -493,6 +494,7 @@ src/                        # The website
 │   ├── api.js, mode.js     # Requests to the server; server or demo mode
 │   ├── helpers.js          # Formatting, search, ratings
 │   ├── theme.js            # Light or dark theme (public/theme.js sets it before the page is drawn)
+│   ├── useBusy.js          # Stops a button or form from sending twice
 │   ├── usePageTitle.js     # Names the browser tab after the page
 │   ├── useEscape.js        # Closes open menus with Escape
 │   ├── storage.js          # Browser storage for demo mode
@@ -508,6 +510,7 @@ src/                        # The website
 │   ├── LogoLink.jsx, ErrorBoundary.jsx
 │   ├── ThemeButton.jsx, ThemeCard.jsx  # Switch the theme; choose it on My Profile
 │   ├── DemoAccounts.jsx, DemoSwitcher.jsx, ResetDemoButton.jsx  # Demo mode only
+│   ├── DemoBadge.jsx       # Marks demo accounts and companies for real administrators
 │   └── layout/AppLayout.jsx# Sidebar + top bar shell
 └── pages/
     ├── public/             # Landing, Login, Register
@@ -520,6 +523,7 @@ shared/                     # Used by the website and the server
 ├── constants.js            # Roles, statuses, courses, departments
 ├── workflow.js             # Small rules: who can evaluate, resume states, valid CGPA…
 ├── rules.js                # The workflow rules: every action
+├── demo.js                 # Keeps demo accounts from counting for real people
 └── sampleCompanies.js      # The companies UIMS starts with
 
 server/
@@ -546,6 +550,7 @@ deploy/                     # Server set-up script and service definition
 - **Role-based routing:** routes under `/app` are wrapped in guards that redirect unauthorised roles; the dashboard and the shared `/app/applications` route render different components per role.
 - **Business logic** lives in `shared/rules.js` as **actions** — e.g. `applyToCompany`, `assignSupervisor`, `assignToCompany` (creates an internship), `rejectApplication`, `cancelPlacement`, `saveReview`, `saveEvaluation`, `submitResume`, `reviewResume`, `saveCompany`, `createStudentAccount`, `createStaffAccount`, `updateAccount`. Actions that can be refused return `{ ok, error }`, and check the current status first, so two people acting at once cannot overwrite each other.
 - **Error recovery:** a change is saved completely or not at all. If the server cannot be reached, the page says so, keeps what the person typed, and lets them try again. Buttons ignore further clicks while they wait.
+- **Refreshing:** an open page asks for its records once a minute. The database gives every change a new version number, and the server reads the records again only when that number is new. If nothing changed since the page's last answer, the server says only that, instead of sending all records again.
 - **Company rating** is computed from a 1★–5★ breakdown and shown as an average with review count (e.g. "4.4 (20)") on the directory and as a full distribution on the company page.
 
 ---
@@ -553,16 +558,16 @@ deploy/                     # Server set-up script and service definition
 ## 12. Testing & Verification
 
 ### 12.1 Automated tests
-Run with `npm test`. The 203 tests start from the demo data and are in the `tests/` folder:
+Run with `npm test`. The 224 tests start from the demo data and are in the `tests/` folder:
 
 | File | Tests | What it checks |
 |------|-------|----------------|
 | `helpers.test.js` | 12 | Registration rules, resume file checks, ratings, dates, search |
-| `rules.test.jsx` | 39 | Workflow rules: applying, placing, slots, supervisors, internships, reviews, evaluations, resumes, accounts, saved data |
-| `screens.test.jsx` | 43 | Every page opens for its role, access control, and the main tasks of each role done by clicking and typing |
-| `server-pages.test.jsx` | 9 | The pages with the server on: no demo tools for real accounts, the role switcher for demo accounts, lost connection, ended session, double clicks; the Cloudflare part |
+| `rules.test.jsx` | 40 | Workflow rules: applying, placing, slots, supervisors, internships, reviews, evaluations, resumes, accounts, saved data |
+| `screens.test.jsx` | 45 | Every page opens for its role, access control, and the main tasks of each role done by clicking and typing |
+| `server-pages.test.jsx` | 16 | The pages with the server on: no demo tools for real accounts, the role switcher for demo accounts, demo accounts marked for administrators, what the server refuses, refreshing, lost connection, ended session, double clicks; the Cloudflare part |
 | `theme.test.jsx` | 17 | Light and dark theme: the button on public pages and for each role, the choice on My Profile, what is remembered |
-| `server/` (7 files) | 83 | The real server over real requests with a test database: sign-in, sessions, switching between demo accounts, what demo accounts may see and change, privacy, permissions, simultaneous changes, resumes, protection against guessing and flooding |
+| `server/` (8 files) | 94 | The real server over real requests with a test database: sign-in, sessions, switching between demo accounts, what demo accounts may see and change and that they don't affect real people, refreshing, privacy, permissions, simultaneous changes, resumes, protection against guessing and flooding |
 
 Layout, colours and PDF display are not covered by these tests and are checked by hand.
 
@@ -591,8 +596,13 @@ The published website has its own demo accounts, with a different password kept 
 Demo accounts are kept apart from real records, and the server checks every change they make:
 
 - **They see** only demo people, those people's applications, internships, reviews and notifications, and every company. Free slots still count real interns.
-- **They change** only those demo records. A change that would touch a real account, a real student or a company registered from a real account is refused as a whole. The one exception is a demo student's review, which adds to the company's rating.
-- **What they make is demo data too.** Accounts that a demo administrator creates are demo accounts. Companies it registers are seen only by demo accounts and by real administrators, and aren't counted on the home page.
+- **They change** only those demo records. A change that would touch a real account, a real student or a company registered from a real account is refused as a whole.
+- **What they do doesn't count for real people.** Demo placements take no intake slots from real students. Demo reviews and their stars are shown to demo accounts only. The home page and the administrator's dashboard count real records only.
+- **What they make is demo data too.** Accounts that a demo administrator creates are demo accounts. Companies it registers are seen only by demo accounts and by real administrators.
+- **Real students and lecturers never see them.** Real administrators do, on the Users and Companies pages, marked "Demo". Demo applications, internships and resumes are left out of the administrator's other lists.
+- **Demo and real people can't be put together.** A demo student only gets a demo lecturer, and a real student a real one.
+- **Numbers and emails** belong to one account each, so new demo accounts keep away from those that real people need: matrix numbers start with I99 or D99, staff numbers with 9, and USAS emails are refused. If an older demo account does hold a number that a real person needs, a real administrator is told so, and can change or remove that account.
+- **Removing:** a demo administrator can remove accounts made in the demo, but not the five that visitors share. A real administrator can remove a company that only demo accounts have used, together with their records there.
 - **Notifications** don't pass between demo and real accounts.
 - **Passwords and sign-in:** demo accounts can't change their own password or reset another account's, since visitors share them. Nor can they change the username, matrix number or staff number that a demo account signs in with. A real administrator can still change both.
 

@@ -79,6 +79,11 @@ describe('accounts', () => {
     expect(app.current.profile).toMatchObject({ matrix_no: 'I26200009', cgpa: null, supervisor_id: null, resume: null })
   })
 
+  it('tells administrators about a new student, who needs a supervisor', () => {
+    register()
+    expect(notificationsOf('u12')).toEqual([expect.stringMatching(/^Ali Bin Abu signed up.*supervisor/)])
+  })
+
   it('refuses an email or matrix number that is taken', () => {
     expect(register({ email: 'Aisyah@student.usas.edu.my' }).field).toBe('email')
     expect(register({ matrix_no: 'i21200001' }).field).toBe('matrix_no')
@@ -238,11 +243,11 @@ describe('internships', () => {
     expect(internship('int1').end_date).toBe(TODAY)
   })
 
-  it('keep the planned end date when finished on the day they started', () => {
+  it('end the same day when finished on the day they started', () => {
     const { internship_id: id } = place('app1').internship
     run('startInternship', id)
     run('completeInternship', id)
-    expect(internship(id)).toMatchObject({ status: 'completed', start_date: TODAY, end_date: '2026-12-31' })
+    expect(internship(id)).toMatchObject({ status: 'completed', start_date: TODAY, end_date: TODAY })
   })
 
 

@@ -1,13 +1,14 @@
 import express from 'express'
 import { ROLES } from '../shared/constants.js'
+import { withoutDemo } from '../shared/demo.js'
 import { publicStats, runAction } from '../shared/rules.js'
 import { MAX_RESUME_BYTES, uid } from '../shared/workflow.js'
 import { createLimit, visitorKey } from './limits.js'
 import { hashPassword, hashPasswordAsync, hashToken, matchesHash, matchesPassword, newToken, NO_PASSWORD, verifyPassword } from './passwords.js'
-import { loadRecords, lockRecords, saveRecords } from './records.js'
+import { lockRecords, newestRecords, saveRecords } from './records.js'
 import { checkRequest, Refused, registrationForm } from './requests.js'
 import { mayOpenResume, viewFor } from './view.js'
-import { touchesRealRecords, withoutDemoCompanies } from './demo.js'
+import { touchesRealRecords } from './demo.js'
 
 const SESSION_HOURS = 7 * 24
 const ADMIN_SESSION_HOURS = 12 // administrators can see and change everything
@@ -27,6 +28,8 @@ export const malaysianDate = (now = new Date()) =>
 // }
 export function createApp(db, { secure = false, proxyKeyHash = '', today = malaysianDate, log = () => {} } = {}) {
   const app = express()
+  const newest = newestRecords()
+  const loadRecords = async (tx) => (await newest(tx)).records
   app.disable('x-powered-by')
   app.disable('etag')
 
@@ -79,7 +82,7 @@ export function createApp(db, { secure = false, proxyKeyHash = '', today = malay
   }
 
   const stateFor = (data, user) => ({
-    userId: user?.user_id || null, today: today(), stats: publicStats(withoutDemoCompanies(data)), data: user ? viewFor(data, user) : null,
+    userId: user?.user_id || null, today: today(), stats: publicStats(withoutDemo(data)), data: user ? viewFor(data, user) : null,
   })
 
   // Loads the records, lets `work` change them, and saves the result in one step or not at all
@@ -136,10 +139,15 @@ export function createApp(db, { secure = false, proxyKeyHash = '', today = malay
     res.json({ ok: true })
   })
 
+  // Open pages ask this once a minute. `tag` stands for what they received: this person's records, as they
+  // were at one version, on one day, from this run of the server. While it still fits, nothing is sent again.
+  const thisRun = newToken()
   app.get('/api/state', async (req, res) => {
     const userId = await signedInUserId(db, req)
-    const data = await loadRecords(db)
-    res.json(stateFor(data, data.users.find((u) => u.user_id === userId)))
+    const { records, version } = await newest(db)
+    const tag = hashToken([thisRun, version, today(), userId].join(' '))
+    if (req.query.known === tag) return res.json({ unchanged: true })
+    res.json({ ...stateFor(records, records.users.find((u) => u.user_id === userId)), tag })
   })
 
   app.post('/api/login', json, async (req, res) => {

@@ -7,7 +7,7 @@ import { formatDate, isCancelled } from '../../lib/helpers'
 import { APPLICATION_STATUS, INTERNSHIP_STATUS, RESUME_STATUS } from '../../../shared/constants'
 
 export default function AdminDashboard() {
-  const { data, queries } = useApp()
+  const { counted: data, queries } = useApp()
 
   const ongoing = data.internships.filter((i) => i.status === INTERNSHIP_STATUS.ONGOING).length
   const completed = data.internships.filter((i) => i.status === INTERNSHIP_STATUS.COMPLETED).length

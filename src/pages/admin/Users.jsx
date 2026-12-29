@@ -6,11 +6,13 @@ import FilterTabs from '../../components/FilterTabs'
 import { Modal } from '../../components/Modal'
 import ConfirmModal from '../../components/ConfirmModal'
 import BusyButton from '../../components/BusyButton'
+import DemoBadge from '../../components/DemoBadge'
 import { TextInput, SelectInput } from '../../components/Form'
 import SearchBox from '../../components/SearchBox'
 import { useToast } from '../../components/Toast'
 import { isMatrixNo, isStaffNo, isValidCgpa, MATRIX_NO_HINT, passwordProblem, STAFF_NO_HINT, matchesSearch, primaryInternship, temporaryPassword } from '../../lib/helpers'
 import { COURSES, DEPARTMENTS } from '../../../shared/constants'
+import { DEMO_EMAIL_HINT, DEMO_MATRIX_NO_HINT, DEMO_STAFF_NO_HINT } from '../../../shared/demo'
 
 const EMPTY = {
   name: '', username: '', email: '', password: '',
@@ -19,7 +21,7 @@ const EMPTY = {
 }
 
 export default function Users() {
-  const { data, lookups, queries, actions } = useApp()
+  const { data, currentUser, lookups, queries, actions } = useApp()
   const toast = useToast()
   const [tab, setTab] = useState('students') // 'students' | 'unassigned' | 'staff'
   const [search, setSearch] = useState('')
@@ -43,7 +45,8 @@ export default function Users() {
   }
   const found = { students: data.students.filter(findStudent), unassigned: unassigned.filter(findStudent), staff: data.staff.filter(findStaff) }
   const studentCountOf = (staffId) => data.students.filter((s) => s.supervisor_id === staffId).length
-  const supervisorOptions = data.staff.map((s) => {
+  // Demo students only get demo lecturers, and real students only real ones
+  const supervisorOptions = (forDemo) => data.staff.filter((s) => !!lookups.userById(s.user_id)?.is_demo === !!forDemo).map((s) => {
     const n = studentCountOf(s.staff_id)
     return { value: s.staff_id, label: `${lookups.userOfStaff(s.staff_id)?.name} · ${n} student${n === 1 ? '' : 's'} · ${s.department}` }
   })
@@ -61,6 +64,7 @@ export default function Users() {
 
   const isStudent = account?.type === 'student'
   const editingId = account?.userId
+  const isNewDemo = currentUser?.is_demo && !editingId // a demo administrator makes demo accounts
 
   const openCreate = (type) => { setForm({ ...EMPTY, password: temporaryPassword() }); setErrors({}); setAccount({ type }) }
   // `record` is the student or staff record
@@ -163,7 +167,7 @@ export default function Users() {
                         <div className="flex items-center gap-2.5">
                           <Avatar name={user?.name} size={34} />
                           <div className="min-w-0">
-                            <p className="truncate font-medium text-ink">{user?.name}</p>
+                            <p className="flex items-center gap-2 font-medium text-ink"><span className="truncate">{user?.name}</span> <DemoBadge of={user} /></p>
                             <p className="inline-flex items-center gap-1 truncate text-xs text-muted"><Mail size={11} /> {user?.email}</p>
                           </div>
                         </div>
@@ -217,7 +221,7 @@ export default function Users() {
                         <div className="flex items-center gap-2.5">
                           <Avatar name={user?.name} size={34} />
                           <div className="min-w-0">
-                            <p className="truncate font-medium text-ink">{user?.name}</p>
+                            <p className="flex items-center gap-2 font-medium text-ink"><span className="truncate">{user?.name}</span> <DemoBadge of={user} /></p>
                             <p className="inline-flex items-center gap-1 truncate text-xs text-muted"><Mail size={11} /> {user?.email}</p>
                           </div>
                         </div>
@@ -258,7 +262,7 @@ export default function Users() {
             label="Supervisor"
             value={assigning?.staffId}
             onChange={(e) => setAssigning({ ...assigning, staffId: e.target.value, error: '' })}
-            options={supervisorOptions}
+            options={assigning ? supervisorOptions(lookups.userById(assigning.student.user_id)?.is_demo) : []}
             placeholder="No supervisor"
             error={assigning?.error}
           />
@@ -282,24 +286,24 @@ export default function Users() {
         <div className="space-y-4">
           <TextInput label="Full name" value={form.name} onChange={set('name')} error={errors.name} placeholder={isStudent ? 'e.g. Aisyah Binti Karim' : 'e.g. Dr. Aminah Yusof'} required />
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextInput label="Email" type="email" value={form.email} onChange={set('email')} error={errors.email} placeholder={isStudent ? 'aisyah@student.usas.edu.my' : 'aminah@usas.edu.my'} required />
+            <TextInput label="Email" type="email" value={form.email} onChange={set('email')} error={errors.email} placeholder={isNewDemo ? 'name@example.com' : isStudent ? 'aisyah@student.usas.edu.my' : 'aminah@usas.edu.my'} hint={isNewDemo && DEMO_EMAIL_HINT} required />
             <TextInput label={editingId ? 'New temporary password' : 'Temporary password'} value={form.password} onChange={set('password')} error={errors.password} hint={editingId && 'Leave empty to keep their current password'} autoComplete="off" required={!editingId} />
           </div>
           {isStudent ? (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
-                <TextInput label="Matrix number" value={form.matrix_no} onChange={set('matrix_no')} error={errors.matrix_no} placeholder="I23200001" required />
+                <TextInput label="Matrix number" value={form.matrix_no} onChange={set('matrix_no')} error={errors.matrix_no} placeholder={isNewDemo ? 'I99000001' : 'I23200001'} hint={isNewDemo && DEMO_MATRIX_NO_HINT} required />
                 <TextInput label="CGPA (optional)" value={form.cgpa} onChange={set('cgpa')} error={errors.cgpa} placeholder="3.50" />
               </div>
-              <SelectInput label="Course" value={form.course} onChange={set('course')} options={COURSES} />
-              {!editingId && <SelectInput label="Supervisor (optional)" value={form.supervisor_id} onChange={set('supervisor_id')} options={supervisorOptions} placeholder="Assign later" />}
+              <SelectInput label="Course" value={form.course} onChange={set('course')} error={errors.course} options={COURSES} />
+              {!editingId && <SelectInput label="Supervisor (optional)" value={form.supervisor_id} onChange={set('supervisor_id')} error={errors.supervisor_id} options={supervisorOptions(currentUser?.is_demo)} placeholder="Assign later" />}
             </>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
-              <TextInput label="Staff number" value={form.staff_no} onChange={set('staff_no')} error={errors.staff_no} placeholder="0001" inputMode="numeric" maxLength={4} required />
-              <TextInput label="Title" value={form.title} onChange={set('title')} placeholder="Lecturer" />
+              <TextInput label="Staff number" value={form.staff_no} onChange={set('staff_no')} error={errors.staff_no} placeholder={isNewDemo ? '9001' : '0001'} hint={isNewDemo && DEMO_STAFF_NO_HINT} inputMode="numeric" maxLength={4} required />
+              <TextInput label="Title" value={form.title} onChange={set('title')} error={errors.title} placeholder="Lecturer" />
               <div className="sm:col-span-2">
-                <SelectInput label="Department / Faculty" value={form.department} onChange={set('department')} options={DEPARTMENTS} />
+                <SelectInput label="Department / Faculty" value={form.department} onChange={set('department')} error={errors.department} options={DEPARTMENTS} />
               </div>
             </div>
           )}

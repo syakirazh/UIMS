@@ -125,6 +125,12 @@ describe('signing in and registering', () => {
 })
 
 describe('students', () => {
+  it('see how far their internship has come', () => {
+    open('/app', 'aisyah') // 1 March to 31 August 2026, and it is 3 June
+    expect(main().getByText('Progress').parentElement.textContent).toBe('Progress51%')
+    expect(main().getByText('Progress').parentElement.nextElementSibling.firstElementChild.style.width).toBe('51%')
+  })
+
   it('apply to a company', async () => {
     open('/app/company/c1', 'nurul')
     await click('Apply now')
@@ -178,6 +184,11 @@ describe('students', () => {
 })
 
 describe('supervisors', () => {
+  it('with nobody to supervise see 0, not a missing value', () => {
+    open('/app/profile', 'siti')
+    expect(main().getByText('Students supervised').parentElement.textContent).toBe('Students supervised0')
+  })
+
   it('see a student\'s details and place them', async () => {
     open('/app/applications', 'rahman')
     await click('Profile', cardOf('Arjun Subramaniam'))

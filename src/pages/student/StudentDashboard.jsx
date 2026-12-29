@@ -24,6 +24,7 @@ export default function StudentDashboard() {
   const internships = queries.internshipsByStudent(studentId)
   const active = primaryInternship(internships)
   const placed = !!active && isActiveInternship(active) // can't apply anywhere until it ends
+  const progress = active ? `${progressPct(active.start_date, active.end_date, today)}%` : ''
 
   const appliedIds = new Set(apps.map((a) => a.company_id))
   const recommended = queries.allCompanies().filter((c) => !appliedIds.has(c.company_id)).slice(0, 3)
@@ -61,10 +62,10 @@ export default function StudentDashboard() {
                 {active.status === INTERNSHIP_STATUS.ONGOING && (
                   <div className="mt-4">
                     <div className="mb-1 flex justify-between text-xs text-muted">
-                      <span>Progress</span><span>{progressPct(active.start_date, active.end_date)}%</span>
+                      <span>Progress</span><span>{progress}</span>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                      <div className="h-full rounded-full bg-brand-600" style={{ width: `${progressPct(active.start_date, active.end_date)}%` }} />
+                      <div className="h-full rounded-full bg-brand-600" style={{ width: progress }} />
                     </div>
                   </div>
                 )}

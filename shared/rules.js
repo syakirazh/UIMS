@@ -2,6 +2,7 @@
 // They never change the records they are given: runAction returns new ones.
 import { ROLES, APPLICATION_STATUS, INTERNSHIP_STATUS, RESUME_STATUS } from './constants.js'
 import { uid, isOpenApplication, isActiveInternship, isCancelled, canEvaluate, passwordProblem, approvedResume, applyProblem, formatDate } from './workflow.js'
+import { demoAccountProblem, withoutDemo } from './demo.js'
 
 const APPLICATION_CHANGED = 'This application has changed since you opened it, so nothing was done.'
 const STUDENT_CHANGED = 'This student\'s supervisor has changed since you opened this, so nothing was done.'
@@ -12,25 +13,31 @@ const TEMPORARY_PASSWORD_NOTE = { text: 'Your password is temporary. Change it i
 // Demo accounts on the published website (marked is_demo) are shared by visitors, so their passwords stay as they are
 const DEMO_PASSWORD = 'Demo accounts share one password, so it can\'t be changed.'
 const DEMO_SIGN_IN = 'Visitors sign in to demo accounts with this, so it can\'t be changed.'
+const DEMO_PAIR = 'A demo account can only be put together with another demo account.'
 const fail = (error, field) => ({ ok: false, error, field })
+// `holder` is the account that already has it
+const clash = (error, field, holder) => ({ ...fail(error, field), byDemo: !!holder?.is_demo })
 
 // Shared by registration and the admin's account forms.
 // `userId` is the account being edited, if any
 function accountConflict(data, form, userId) {
-  const others = data.users.filter((u) => u.user_id !== userId)
-  if (others.some((u) => normalise(u.username) === normalise(form.username))) return fail('That username is already taken.', 'username')
-  if (others.some((u) => normalise(u.email) === normalise(form.email))) return fail('That email is already registered.', 'email')
+  const holderOf = (field) => data.users.find((u) => u.user_id !== userId && normalise(u[field]) === normalise(form[field]))
+  const [sameName, sameEmail] = [holderOf('username'), holderOf('email')]
+  if (sameName) return clash('That username is already taken.', 'username', sameName)
+  if (sameEmail) return clash('That email is already registered.', 'email', sameEmail)
   return null
 }
 
+const userOf = (data, record) => data.users.find((u) => u.user_id === record.user_id)
+
 function staffNoConflict(data, form, userId) {
-  const taken = data.staff.some((s) => s.user_id !== userId && s.staff_no === form.staff_no.trim())
-  return taken ? fail('That staff number is already used.', 'staff_no') : null
+  const holder = data.staff.find((s) => s.user_id !== userId && s.staff_no === form.staff_no.trim())
+  return holder ? clash('That staff number is already used.', 'staff_no', userOf(data, holder)) : null
 }
 
 function matrixConflict(data, form, userId) {
-  const taken = data.students.some((s) => s.user_id !== userId && normalise(s.matrix_no) === normalise(form.matrix_no))
-  return taken ? fail('That matrix number is already registered.', 'matrix_no') : null
+  const holder = data.students.find((s) => s.user_id !== userId && normalise(s.matrix_no) === normalise(form.matrix_no))
+  return holder ? clash('That matrix number is already registered.', 'matrix_no', userOf(data, holder)) : null
 }
 
 const toCgpa = (text) => (text.trim() ? Number(text) : null)
@@ -41,19 +48,22 @@ const withMatrixUsername = (form) => ({ ...form, username: form.matrix_no.trim()
 const withStaffUsername = (form) => ({ ...form, username: form.staff_no.trim() })
 const staffConflict = (data, form, userId) => {
   const conflict = staffNoConflict(data, form, userId) || accountConflict(data, form, userId)
-  return conflict?.field === 'username' ? fail('That staff number is already used.', 'staff_no') : conflict
+  return conflict?.field === 'username' ? { ...conflict, error: 'That staff number is already used.', field: 'staff_no' } : conflict
 }
 // The matrix number is checked first, so a clash shows on the matrix number field
 const studentConflict = (data, form, userId) => {
   const conflict = matrixConflict(data, form, userId) || accountConflict(data, form, userId)
-  return conflict?.field === 'username' ? fail('That matrix number is already registered.', 'matrix_no') : conflict
+  return conflict?.field === 'username' ? { ...conflict, error: 'That matrix number is already registered.', field: 'matrix_no' } : conflict
 }
 
 // Student records for self-registration and admin-created accounts
 // `storePassword` runs only when the account can be made: keeping a password is slow on the server.
-// Accounts a demo administrator makes are demo accounts too.
+// Accounts a demo administrator makes are demo accounts too (`is_demo`), and `made_in_demo` tells them
+// from the ones visitors sign in to.
 const buildStudentAccount = (data, studentForm, storePassword, is_demo = false) => {
   const form = withMatrixUsername(studentForm)
+  const problem = is_demo && demoAccountProblem(form)
+  if (problem) return fail(problem.error, problem.field)
   const conflict = studentConflict(data, form)
   if (conflict) return conflict
   const password = storePassword()
@@ -62,7 +72,7 @@ const buildStudentAccount = (data, studentForm, storePassword, is_demo = false) 
     ok: true,
     user: {
       user_id, username: form.username.trim(), password,
-      email: form.email.trim(), role: ROLES.STUDENT, name: form.name.trim(), is_demo,
+      email: form.email.trim(), role: ROLES.STUDENT, name: form.name.trim(), is_demo, made_in_demo: is_demo,
     },
     student: {
       student_id: uid('st'), user_id, matrix_no: form.matrix_no.trim().toUpperCase(), course: form.course,
@@ -96,7 +106,10 @@ export const supervisorLockReason = (data, studentId) => {
 }
 
 // Why an account can't be removed, or null. Internship records must keep their people.
-export const accountLockReason = (data, userId) => {
+// `actingAsDemo` is true when a demo administrator asks.
+export const accountLockReason = (data, userId, actingAsDemo = false) => {
+  const user = data.users.find((u) => u.user_id === userId)
+  if (actingAsDemo && user?.is_demo && !user.made_in_demo) return 'Visitors share this demo account, so it can\'t be removed.'
   const student = data.students.find((s) => s.user_id === userId)
   const member = data.staff.find((s) => s.user_id === userId)
   if (student && data.internships.some((i) => i.student_id === student.student_id)) {
@@ -168,6 +181,8 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
   // Shortcuts for notification recipients and wording
   const adminIds = data.administrators.map((a) => a.user_id)
   const actingAsDemo = !!maps.users[currentUserId]?.is_demo
+  // Demo students take no places from real ones. A demo account sees every place that is taken.
+  const counted = actingAsDemo ? data : withoutDemo(data)
   const studentUser = (studentId) => maps.users[maps.students[studentId]?.user_id]
   const staffUser = (staffId) => maps.users[maps.staff[staffId]?.user_id]
   const companyName = (companyId) => maps.companies[companyId]?.company_name
@@ -180,6 +195,11 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
   const discardFile = (resume) => { if (resume?.file_id) removeFile(resume.file_id) }
   // Only the student's current supervisor may decide on their applications
   const supervises = (staffId, studentId) => maps.students[studentId]?.supervisor_id === staffId
+
+  const isDemoPair = (studentIsDemo, staffId) => studentIsDemo === !!staffUser(staffId)?.is_demo
+  // An administrator can clear the way for a real person, so they are told when a demo account is in it
+  const explain = (conflict) => (conflict?.byDemo && !actingAsDemo
+    ? fail('A demo account uses this. Change or remove that account first.', conflict.field) : conflict)
 
   // Demo and real accounts don't hear about each other. An account made by this action isn't known yet.
   const sameSide = (user_id) => !maps.users[user_id] || !!maps.users[user_id].is_demo === actingAsDemo
@@ -197,7 +217,10 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
     // Students don't choose a username: they sign in with their matrix number, so it is their username too
     register: (form) => {
       const account = buildStudentAccount(data, form, () => passwords.store(form.password))
-      if (account.ok) setData(addStudentAccount(account))
+      if (account.ok) {
+        setData(addStudentAccount(account))
+        notify({ to: adminIds, text: `${account.user.name} signed up and needs an academic supervisor.`, link: '/app/users' })
+      }
       return account
     },
 
@@ -263,6 +286,7 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
       const student = data.students.find((s) => s.student_id === studentId)
       if (!student || (student.supervisor_id || null) !== (from || null)) return fail(STUDENT_CHANGED)
       if ((student.supervisor_id || null) === (staffId || null)) return { ok: true }
+      if (staffId && !isDemoPair(!!studentUser(studentId)?.is_demo, staffId)) return fail(DEMO_PAIR)
       if (student?.supervisor_id && student.supervisor_id !== staffId) {
         const reason = supervisorLockReason(data, studentId)
         if (reason) return fail(reason)
@@ -293,7 +317,7 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
       if (data.internships.some((i) => i.student_id === app.student_id && isActiveInternship(i))) {
         return fail('This student already has an active internship.')
       }
-      if (slotsLeftAt(data, app.company_id) === 0) return fail('This company has no intake slots left.')
+      if (slotsLeftAt(counted, app.company_id) === 0) return fail('This company has no intake slots left.')
       const internship = {
         internship_id: uid('int'),
         student_id: app.student_id,
@@ -360,9 +384,9 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
       setData((prev) => ({
         ...prev,
         internships: prev.internships.map((i) =>
-          // Finished early: the record keeps the day it really ended (an end date must come after the start)
+          // Finished early: the record keeps the day it really ended
           i.internship_id === internshipId
-            ? { ...i, status: INTERNSHIP_STATUS.COMPLETED, end_date: i.end_date > today && today > i.start_date ? today : i.end_date } : i),
+            ? { ...i, status: INTERNSHIP_STATUS.COMPLETED, end_date: i.end_date > today && today >= i.start_date ? today : i.end_date } : i),
       }))
       notify({ to: studentUser(intn.student_id)?.user_id, text: `Your internship at ${companyName(intn.company_id)} is complete. You can now review the company.`, link: '/app/internship' })
       return { ok: true }
@@ -396,13 +420,14 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
         ? { ...previous, rating, comment, date_updated: today }
         : { review_id: uid('rev'), internship_id: internshipId, rating, comment, date_created: today }
       // Each star's count changes only when the rating does. Seeded reviews are already in the seeded counts.
+      // A demo student's stars are not kept with the company: the server adds them for demo accounts only.
       const recount = (n, stars) => n + (stars === rating ? 1 : 0) - (stars === previous?.rating ? 1 : 0)
       setData((prev) => ({
         ...prev,
         studentReviews: previous
           ? prev.studentReviews.map((r) => (r.review_id === review.review_id ? review : r))
           : [...prev.studentReviews, review],
-        companies: prev.companies.map((c) => (c.company_id === internship.company_id
+        companies: actingAsDemo ? prev.companies : prev.companies.map((c) => (c.company_id === internship.company_id
           ? { ...c, rating_breakdown: c.rating_breakdown.map((n, idx) => recount(n, idx + 1)) }
           : c)),
       }))
@@ -432,12 +457,14 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
 
     // Admin registers a company, or with `companyId` corrects one
     saveCompany: (form, companyId) => {
-      if (data.companies.some((c) => c.company_id !== companyId && normalise(c.company_name) === normalise(form.company_name))) {
-        return fail('This company is already registered.', 'company_name')
+      const same = data.companies.find((c) => c.company_id !== companyId && normalise(c.company_name) === normalise(form.company_name))
+      if (same) {
+        const isDemo = !counted.companies.includes(same)
+        return fail(isDemo ? 'A demo company has this name. Remove that company first.' : 'This company is already registered.', 'company_name')
       }
       const openings = Number(form.openings)
-      const taken = data.internships.filter((i) => i.company_id === companyId && isActiveInternship(i)).length
-      if (openings < taken) return fail(`${taken} student${taken === 1 ? ' is' : 's are'} placed here now`, 'openings')
+      const placed = counted.internships.filter((i) => i.company_id === companyId && isActiveInternship(i)).length
+      if (openings < placed) return fail(`${placed} student${placed === 1 ? ' is' : 's are'} placed here now`, 'openings')
       const details = {
         company_name: form.company_name.trim(), address: form.address.trim(), field_of_work: form.field_of_work.trim(),
         contact_person: form.contact_person.trim(), email: form.email.trim(), website: form.website.trim(), size: form.size.trim(),
@@ -456,15 +483,25 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
     },
 
     removeCompany: (companyId) => {
-      const reason = companyLockReason(data, companyId)
+      const reason = companyLockReason(counted, companyId)
       if (reason) return fail(reason)
-      setData((prev) => ({ ...prev, companies: prev.companies.filter((c) => c.company_id !== companyId) }))
+      // Only demo students can still have records here. Those go too.
+      const gone = new Set(data.internships.filter((i) => i.company_id === companyId).map((i) => i.internship_id))
+      setData((prev) => ({
+        ...prev,
+        companies: prev.companies.filter((c) => c.company_id !== companyId),
+        applications: prev.applications.filter((a) => a.company_id !== companyId),
+        internships: prev.internships.filter((i) => !gone.has(i.internship_id)),
+        studentReviews: prev.studentReviews.filter((r) => !gone.has(r.internship_id)),
+        supervisorComments: prev.supervisorComments.filter((c) => !gone.has(c.internship_id)),
+      }))
       return { ok: true }
     },
 
     // Admin creates a student account (the admin stays signed in)
     createStudentAccount: (form) => {
-      const account = buildStudentAccount(data, form, () => passwords.store(form.password), actingAsDemo)
+      if (form.supervisor_id && !isDemoPair(actingAsDemo, form.supervisor_id)) return fail(DEMO_PAIR, 'supervisor_id')
+      const account = explain(buildStudentAccount(data, form, () => passwords.store(form.password), actingAsDemo))
       if (account.ok) {
         setData(addStudentAccount(account))
         notify({ to: account.user.user_id, ...TEMPORARY_PASSWORD_NOTE })
@@ -475,12 +512,14 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
     // Admin creates a staff account
     createStaffAccount: (staffForm) => {
       const form = withStaffUsername(staffForm)
-      const conflict = staffConflict(data, form)
+      const problem = actingAsDemo && demoAccountProblem(form)
+      if (problem) return fail(problem.error, problem.field)
+      const conflict = explain(staffConflict(data, form))
       if (conflict) return conflict
       const user_id = uid('u')
       const newUser = {
         user_id, username: form.username.trim(), password: passwords.store(form.password),
-        email: form.email.trim(), role: ROLES.STAFF, name: form.name.trim(), is_demo: actingAsDemo,
+        email: form.email.trim(), role: ROLES.STAFF, name: form.name.trim(), is_demo: actingAsDemo, made_in_demo: actingAsDemo,
       }
       const staffRec = { staff_id: uid('stf'), user_id, staff_no: form.staff_no.trim(), department: form.department, title: form.title || 'Lecturer' }
       setData((prev) => ({ ...prev, users: [...prev.users, newUser], staff: [...prev.staff, staffRec] }))
@@ -494,12 +533,14 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
       if (!user) return fail('This account no longer exists.')
       const isStudent = user.role === ROLES.STUDENT
       const form = isStudent ? withMatrixUsername(changes) : withStaffUsername(changes)
-      const conflict = isStudent ? studentConflict(data, form, userId) : staffConflict(data, form, userId)
+      const conflict = explain(isStudent ? studentConflict(data, form, userId) : staffConflict(data, form, userId))
       if (conflict) return conflict
       if (form.password && actingAsDemo) return fail(DEMO_PASSWORD, 'password')
       if (actingAsDemo) {
         const signInId = isStudent ? 'matrix_no' : 'staff_no'
         if (normalise(form[signInId]) !== normalise(signInIdOf(data, user))) return fail(DEMO_SIGN_IN, signInId)
+        const problem = normalise(form.email) !== normalise(user.email) && demoAccountProblem({ email: form.email })
+        if (problem) return fail(problem.error, problem.field)
       }
       const account = {
         ...user, name: form.name.trim(), username: form.username.trim(), email: form.email.trim(),
@@ -519,9 +560,14 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
 
     // Administrators keep their own details up to date
     updateOwnDetails: (form) => {
-      const conflict = accountConflict(data, form, currentUserId)
+      const conflict = explain(accountConflict(data, form, currentUserId))
       if (conflict) return conflict
-      if (actingAsDemo && normalise(form.username) !== normalise(maps.users[currentUserId].username)) return fail(DEMO_SIGN_IN, 'username')
+      if (actingAsDemo) {
+        const me = maps.users[currentUserId]
+        if (normalise(form.username) !== normalise(me.username)) return fail(DEMO_SIGN_IN, 'username')
+        const problem = normalise(form.email) !== normalise(me.email) && demoAccountProblem({ email: form.email })
+        if (problem) return fail(problem.error, problem.field)
+      }
       const details = { name: form.name.trim(), username: form.username.trim(), email: form.email.trim() }
       setData((prev) => ({ ...prev, users: prev.users.map((u) => (u.user_id === currentUserId ? { ...u, ...details } : u)) }))
       return { ok: true }
@@ -529,7 +575,7 @@ const actionsFor = (data, setData, { currentUserId, today, passwords, removeFile
 
     // Admin removes an account that has no internship records
     removeAccount: (userId) => {
-      const reason = accountLockReason(data, userId)
+      const reason = accountLockReason(data, userId, actingAsDemo)
       if (reason) return fail(reason)
       const student = maps.studentByUser[userId]
       const staffId = maps.staffByUser[userId]?.staff_id

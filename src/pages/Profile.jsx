@@ -21,7 +21,7 @@ function InfoCard({ icon: Icon, label, value }) {
       <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 text-brand-700"><Icon size={18} /></span>
       <div className="min-w-0">
         <p className="text-xs text-muted">{label}</p>
-        <p className="truncate font-medium text-ink">{value || '—'}</p>
+        <p className="truncate font-medium text-ink">{value === 0 ? 0 : value || '—'}</p>
       </div>
     </div>
   )

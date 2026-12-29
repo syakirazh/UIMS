@@ -2,7 +2,8 @@
 import { ROLES } from '../shared/constants.js'
 import { isCancelled, isOpenApplication } from '../shared/workflow.js'
 import { slotsLeftAt } from '../shared/rules.js'
-import { demoRecords, isDemoStudent, withoutDemoCompanies } from './demo.js'
+import { withoutDemo } from '../shared/demo.js'
+import { demoRecords, isDemoStudent } from './demo.js'
 
 const withoutPassword = ({ password, ...user }) => user
 const nameOnly = ({ user_id, role, name }) => ({ user_id, role, name })
@@ -15,17 +16,24 @@ const withCounts = (data) => (c) => ({
   slotsLeft: slotsLeftAt(data, c.company_id),
 })
 
+// Stars from demo students, which are not part of the company's own record
+const withDemoStars = (demo) => (c) => {
+  const here = new Set(demo.internships.filter((i) => i.company_id === c.company_id).map((i) => i.internship_id))
+  const ratings = demo.studentReviews.filter((r) => here.has(r.internship_id)).map((r) => r.rating)
+  return ratings.length ? { ...c, rating_breakdown: c.rating_breakdown.map((n, i) => n + ratings.filter((r) => r === i + 1).length) } : c
+}
+
 export function viewFor(all, user) {
+  const mine = { notifications: all.notifications.filter((n) => n.user_id === user.user_id) }
+  // Real administrators also receive the demo records, to look after them. Their pages keep those apart.
+  if (user.role === ROLES.ADMIN && !user.is_demo) return { ...all, ...mine, users: all.users.map(withoutPassword) }
+
   // A demo account sees only demo records, but companies are counted with everyone's applications and interns
-  const data = user.is_demo ? demoRecords(all) : all
-  const mine = { notifications: data.notifications.filter((n) => n.user_id === user.user_id) }
-  if (user.role === ROLES.ADMIN) {
-    const companies = user.is_demo ? all.companies.map(withCounts(all)) : data.companies
-    return { ...data, ...mine, companies, users: data.users.map(withoutPassword) }
-  }
-  const counted = user.is_demo ? all : withoutDemoCompanies(all)
+  const data = user.is_demo ? demoRecords(all) : withoutDemo(all)
+  const companies = user.is_demo ? data.companies.map(withCounts(all)).map(withDemoStars(data)) : data.companies.map(withCounts(data))
+  if (user.role === ROLES.ADMIN) return { ...data, ...mine, companies, users: data.users.map(withoutPassword) }
   const view = user.role === ROLES.STAFF ? staffView(data, user) : studentView(data, user)
-  return { ...view, companies: counted.companies.map(withCounts(all)), ...mine, administrators: [] }
+  return { ...view, ...mine, companies, administrators: [] }
 }
 
 // A student: their own records, and unsigned reviews by past interns

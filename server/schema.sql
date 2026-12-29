@@ -86,9 +86,16 @@ create table if not exists internships (
   company_id text not null references companies deferrable initially deferred,
   status text not null check (status in ('pending', 'ongoing', 'completed', 'terminated')),
   start_date date not null,
-  end_date date not null check (end_date > start_date),
-  end_reason text
+  end_date date not null,
+  end_reason text,
+  constraint internships_dates check (end_date >= start_date)
 );
+-- An internship may end on the day it started. The first release did not allow that.
+do $$ begin
+  if exists (select from pg_constraint where conrelid = 'internships'::regclass and conname = 'internships_check') then
+    alter table internships drop constraint internships_check, add constraint internships_dates check (end_date >= start_date);
+  end if;
+end $$;
 -- One active placement at a time
 create unique index if not exists internships_active on internships (student_id) where status in ('pending', 'ongoing');
 
@@ -139,3 +146,26 @@ create table if not exists sessions (
 
 -- Demo accounts on the published website. Only they can switch to one another without a password.
 alter table users add column if not exists is_demo boolean not null default false;
+-- Made by a visitor who was trying the demo, so a visitor may remove it again
+alter table users add column if not exists made_in_demo boolean not null default false;
+
+-- A new value after every change to any record, also one made by hand, so the server knows
+-- when to read the records again. See newestRecords in records.js.
+create table if not exists records_version (
+  only_row boolean primary key default true check (only_row),
+  version uuid not null default gen_random_uuid()
+);
+insert into records_version default values on conflict do nothing;
+create or replace function records_changed() returns trigger language plpgsql as $$ begin
+  update records_version set version = gen_random_uuid();
+  return null;
+end $$;
+do $$ declare name text; begin
+  foreach name in array array['users', 'staff', 'administrators', 'students', 'companies', 'applications',
+    'internships', 'student_reviews', 'supervisor_comments', 'notifications'] loop
+    if not exists (select from pg_trigger where tgrelid = name::regclass and tgname = 'records_changed') then
+      execute format('create trigger records_changed after insert or update or delete or truncate on %I
+        for each statement execute function records_changed()', name);
+    end if;
+  end loop;
+end $$;

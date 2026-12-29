@@ -7,6 +7,7 @@ import { useApp } from '../../context/AppContext'
 import { StatusBadge, EmptyState, Avatar, InfoRow, CompanyMark } from '../../components/ui'
 import CompanyFormModal from '../../components/CompanyFormModal'
 import ConfirmModal from '../../components/ConfirmModal'
+import DemoBadge from '../../components/DemoBadge'
 import { useToast } from '../../components/Toast'
 import { formatDate, formatDateRange, isCancelled, websiteUrl } from '../../lib/helpers'
 import { usePageTitle } from '../../lib/usePageTitle'
@@ -26,7 +27,7 @@ export default function CompanyDetail() {
   }
 
   const applications = queries.applicationsForCompany(id).sort((a, b) => new Date(b.date_applied) - new Date(a.date_applied))
-  const interns = queries.allInternships().filter((i) => i.company_id === id && !isCancelled(i))
+  const interns = queries.internshipsAtCompany(id).filter((i) => !isCancelled(i))
   // A demo account only receives demo administrators, so a real company's registrar is not among them
   const editable = !currentUser?.is_demo || data.administrators.some((a) => a.admin_id === company.registered_by)
 
@@ -36,7 +37,7 @@ export default function CompanyDetail() {
     setEditing(false)
     setConfirm({
       title: `Remove ${company.company_name}?`,
-      message: 'Students will no longer see this company. This can\'t be undone.',
+      message: `Students will no longer see this company. ${queries.hasDemoRecords(id) ? 'Demo accounts have applied here, and those records are deleted too. ' : ''}This can't be undone.`,
       label: 'Remove company',
       danger: true,
       run: async () => {
@@ -56,7 +57,7 @@ export default function CompanyDetail() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <CompanyMark name={company.company_name} size={64} />
           <div className="flex-1">
-            <h1 className="text-2xl font-bold text-ink">{company.company_name}</h1>
+            <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold text-ink">{company.company_name} <DemoBadge of={queries.enrichCompany(company)} /></h1>
             <p className="text-muted">{company.field_of_work}</p>
           </div>
           {editable

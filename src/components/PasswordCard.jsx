@@ -3,6 +3,8 @@ import { KeyRound, Save } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { TextInput } from './Form'
 import { useToast } from './Toast'
+import { cn } from '../lib/helpers'
+import { useBusy } from '../lib/useBusy'
 
 const EMPTY = { current: '', next: '', confirm: '' }
 
@@ -17,14 +19,13 @@ export default function PasswordCard() {
   const set = (k) => (e) => { setForm((f) => ({ ...f, [k]: e.target.value })); setErrors({}) }
   const close = () => { setOpen(false); setForm(EMPTY); setErrors({}) }
 
-  const submit = async (e) => {
-    e.preventDefault()
+  const [save, busy] = useBusy(async () => {
     if (form.next !== form.confirm) return setErrors({ confirm: 'The two new passwords don\'t match' })
     const res = await actions.changePassword(form.current, form.next)
     if (!res.ok) return res.field ? setErrors({ [res.field]: res.error }) : toast(res.error, 'error')
     close()
     toast('Password changed.', 'success')
-  }
+  })
 
   return (
     <section className="card p-6" aria-labelledby="password-heading">
@@ -34,13 +35,13 @@ export default function PasswordCard() {
       </div>
       {currentUser?.is_demo && <p className="mt-2 text-sm text-muted">This is a demo account. Visitors share its password, so it can't be changed.</p>}
       {open && (
-        <form onSubmit={submit} className="mt-4 max-w-md space-y-4">
+        <form onSubmit={(e) => { e.preventDefault(); save() }} className="mt-4 max-w-md space-y-4">
           <TextInput label="Current password" name="current-password" type="password" autoComplete="current-password" value={form.current} onChange={set('current')} error={errors.current} required />
           <TextInput label="New password" name="new-password" type="password" autoComplete="new-password" value={form.next} onChange={set('next')} error={errors.next} hint="At least 8 characters" required />
           <TextInput label="Repeat new password" name="confirm-password" type="password" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} error={errors.confirm} required />
           <div className="flex gap-3">
             <button type="button" onClick={close} className="btn-secondary">Cancel</button>
-            <button type="submit" className="btn-primary"><Save size={16} /> Save password</button>
+            <button type="submit" aria-busy={busy} aria-disabled={busy || undefined} className={cn('btn-primary', busy && 'cursor-progress opacity-60')}><Save size={16} /> Save password</button>
           </div>
         </form>
       )}

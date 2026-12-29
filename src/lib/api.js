@@ -22,10 +22,11 @@ export const postResume = (file) => send(`/resume?name=${encodeURIComponent(file
   body: file,
 })
 
-// The signed-in person and the records they may see, or null when the server can't be reached
-export async function getState() {
-  const state = await send('/state')
-  return state.stats ? state : null
+// The signed-in person and the records they may see, or null when the server can't be reached.
+// `known` is the tag of the last answer: if nothing has changed since, this gives { unchanged: true }.
+export async function getState(known) {
+  const state = await send(known ? `/state?known=${encodeURIComponent(known)}` : '/state')
+  return state.stats || state.unchanged ? state : null
 }
 
 // The demo accounts the signed-in person can switch to: none for a real account

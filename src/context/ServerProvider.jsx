@@ -33,17 +33,24 @@ export default function ServerProvider({ Context, children }) {
   const [failed, setFailed] = useState(false)
   // After logging out, the next person to log in should not land on the previous person's page
   const [loggedOut, setLoggedOut] = useState(false)
-  const changes = useRef(0) // answers to older questions must not replace newer ones
+  const changes = useRef({ started: 0, answered: 0 }) // answers to older questions must not replace newer ones
+  const tag = useRef() // of the records on screen; none after a change, so the next refresh fetches them all
   const [demoAccounts, setDemoAccounts] = useState([]) // only for someone signed in to a demo account
+
+  const show = useCallback((next) => {
+    tag.current = next.tag
+    setState(next)
+  }, [])
 
   const load = useCallback(async () => {
     setFailed(false)
-    const asked = changes.current
-    const next = await getState()
-    if (asked !== changes.current) return
-    if (next) setState(next)
+    const { started, answered } = changes.current
+    const next = await getState(tag.current)
+    // A change made meanwhile may be missing from this answer
+    if (started !== changes.current.started || answered !== changes.current.answered || next?.unchanged) return
+    if (next) show(next)
     else setFailed(true) // a page that is already open simply stays as it was
-  }, [])
+  }, [show])
 
   // Load at the start, when the person comes back to this page, and once a minute while they look at it
   useEffect(() => {
@@ -65,14 +72,18 @@ export default function ServerProvider({ Context, children }) {
   }, [userId])
 
   const change = useCallback(async (request) => {
-    changes.current += 1
-    const mine = changes.current
+    changes.current.started += 1
+    const mine = changes.current.started
     const { result, state: next, status } = await request()
-    if (next && mine === changes.current) setState(next)
+    changes.current.answered += 1
+    if (next && mine === changes.current.started) show(next)
     // Signed out meanwhile, for example after seven days or a new password
-    if (status === 401) setState((s) => ({ ...s, userId: null, data: null }))
+    if (status === 401) {
+      tag.current = undefined
+      setState((s) => ({ ...s, userId: null, data: null }))
+    }
     return result
-  }, [])
+  }, [show])
 
   const actions = useMemo(() => new Proxy({
     submitResume: (studentId, file) => change(() => postResume(file)),

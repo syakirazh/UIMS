@@ -2,7 +2,7 @@
 
 // key in the rules -> table, its id and its other columns. Parents come before the records that need them.
 const TABLES = {
-  users: ['users', 'user_id', ['username', 'password', 'email', 'role', 'name', 'is_demo']],
+  users: ['users', 'user_id', ['username', 'password', 'email', 'role', 'name', 'is_demo', 'made_in_demo']],
   staff: ['staff', 'staff_id', ['user_id', 'staff_no', 'department', 'title']],
   administrators: ['administrators', 'admin_id', ['user_id']],
   students: ['students', 'student_id', ['user_id', 'matrix_no', 'course', 'cgpa', 'phone', 'skills', 'bio', 'supervisor_id', 'resume']],
@@ -14,19 +14,36 @@ const TABLES = {
   notifications: ['notifications', 'notification_id', ['user_id', 'text', 'link', 'read']],
 }
 const JSON_COLUMNS = new Set(['skills', 'criteria', 'rating_breakdown', 'resume'])
-const DEFAULTS = { is_demo: false } // records made in the browser's demo have no such field
+const DEFAULTS = { is_demo: false, made_in_demo: false } // records made in the browser's demo have no such fields
 
 // The id field of each kind of record
 export const ID_OF = Object.fromEntries(Object.entries(TABLES).map(([key, [, id]]) => [key, id]))
 
 // One statement, so every list is from the same moment. PostgreSQL's JSON also gives dates as 'YYYY-MM-DD'.
 const LOAD = `select json_build_object(${Object.entries(TABLES).map(([key, [table]]) =>
-  `'${key}', (select coalesce(json_agg(t order by t.seq), '[]') from ${table} t)`).join(', ')}) as records`
+  `'${key}', (select coalesce(json_agg(t order by t.seq), '[]') from ${table} t)`).join(', ')}) as records,
+  (select version from records_version) as version`
 
-export async function loadRecords(db) {
-  const [{ records }] = await db.query(LOAD)
+async function load(db) {
+  const [{ records, version }] = await db.query(LOAD)
   for (const list of Object.values(records)) for (const record of list) delete record.seq
-  return records
+  return { records, version }
+}
+
+export const loadRecords = async (db) => (await load(db)).records
+
+// Gives a function that answers { records, version }, and reads all records again only when one of
+// them changed. That is safe because nothing changes a record in place: the rules replace it.
+// Use it in a transaction only before anything is saved there.
+export function newestRecords() {
+  let kept = {}
+  return async (db) => {
+    const [{ version }] = await db.query('select version from records_version')
+    if (version === kept.version) return kept
+    const fresh = await load(db)
+    kept = fresh
+    return fresh
+  }
 }
 
 // The rules replace a record to change it, so an untouched record is still the same object

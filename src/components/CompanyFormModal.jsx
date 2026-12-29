@@ -73,24 +73,24 @@ export default function CompanyFormModal({ open, company, onClose, onRemove }) {
         <TextInput label="Company name" value={form.company_name} onChange={set('company_name')} error={errors.company_name} placeholder="e.g. TechNova Solutions Sdn Bhd" required />
         <div className="grid gap-4 sm:grid-cols-2">
           <TextInput label="Field of work" value={form.field_of_work} onChange={set('field_of_work')} error={errors.field_of_work} placeholder="Software Development" required />
-          <TextInput label="Location" value={form.address} onChange={set('address')} placeholder="Cyberjaya, Selangor" />
+          <TextInput label="Location" value={form.address} onChange={set('address')} error={errors.address} placeholder="Cyberjaya, Selangor" />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextInput label="Contact person" value={form.contact_person} onChange={set('contact_person')} placeholder="Full name" />
+          <TextInput label="Contact person" value={form.contact_person} onChange={set('contact_person')} error={errors.contact_person} placeholder="Full name" />
           <TextInput label="Contact email" type="email" value={form.email} onChange={set('email')} error={errors.email} placeholder="hr@company.com" required />
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
-          <TextInput label="Website" value={form.website} onChange={set('website')} placeholder="company.com" />
-          <TextInput label="Company size" value={form.size} onChange={set('size')} placeholder="200 employees" />
+          <TextInput label="Website" value={form.website} onChange={set('website')} error={errors.website} placeholder="company.com" />
+          <TextInput label="Company size" value={form.size} onChange={set('size')} error={errors.size} placeholder="200 employees" />
           <TextInput label="Intake slots" type="number" value={form.openings} onChange={set('openings')} error={errors.openings} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextInput label="Min allowance (RM/mo)" type="number" value={form.salary_min} onChange={set('salary_min')} error={errors.salary_min} placeholder="1000" />
           <TextInput label="Max allowance (RM/mo)" type="number" value={form.salary_max} onChange={set('salary_max')} error={errors.salary_max} placeholder="1500" />
         </div>
-        <TextInput label="Skills they value (comma separated)" value={form.skills} onChange={set('skills')} placeholder="React, Node.js, SQL" />
-        <TextArea label="Internship description" value={form.description} onChange={set('description')} rows={3} placeholder="Describe the internship opportunities at this company…" />
-        <TextArea label="Selection criteria (one per line)" value={form.criteria} onChange={set('criteria')} rows={3} placeholder={'Pursuing CS or IT\nFamiliar with React & Git\nGood communication'} />
+        <TextInput label="Skills they value (comma separated)" value={form.skills} onChange={set('skills')} error={errors.skills} placeholder="React, Node.js, SQL" />
+        <TextArea label="Internship description" value={form.description} onChange={set('description')} error={errors.description} rows={3} placeholder="Describe the internship opportunities at this company…" />
+        <TextArea label="Selection criteria (one per line)" value={form.criteria} onChange={set('criteria')} error={errors.criteria} rows={3} placeholder={'Pursuing CS or IT\nFamiliar with React & Git\nGood communication'} />
       </div>
     </Modal>
   )
