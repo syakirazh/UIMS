@@ -18,7 +18,7 @@ describe('signing in', () => {
   it('gives the same answer for a wrong name and a wrong password', async () => {
     const browser = server.browser()
     const [name, password] = [await browser.login('nobody'), await browser.login('aisyah', 'wrong')]
-    expect(name).toEqual({ ok: false, error: 'Wrong matrix/staff number or password.' })
+    expect(name).toEqual({ ok: false, error: 'Wrong (matrix/staff) number or password.' })
     expect(password).toEqual(name)
     expect((await browser.state()).userId).toBeNull()
   })
@@ -93,44 +93,24 @@ describe('requests from elsewhere', () => {
   })
 })
 
-describe('registration', () => {
-  it('creates a student and signs them in', async () => {
+describe('Virtual Campus sign-in and disabled public registration', () => {
+  it('refuses public /api/register', async () => {
+    const { status } = await register(server.browser())
+    expect(status).toBe(404)
+  })
+
+  it('provisions an active student through Virtual Campus and refuses inactive or wrong password', async () => {
     const browser = server.browser()
-    const { result, state } = await register(browser)
-    expect(result).toEqual({ ok: true, user: { name: 'Ali Bin Abu' } })
-    expect(state.data.users.find((u) => u.user_id === state.userId).username).toBe('I26200009')
-    expect(state.data.students).toEqual([expect.objectContaining({ matrix_no: 'I26200009', cgpa: 3.5, supervisor_id: null, resume: null })])
-    expect((await browser.state()).userId).toBe(state.userId)
-  })
-
-  it.each([
-    ['email', { email: 'ali@gmail.com' }],
-    ['email', { email: 'AISYAH@student.usas.edu.my' }],
-    ['matrix_no', { matrix_no: '123' }],
-    ['matrix_no', { matrix_no: 'USAS2026001' }],
-    ['matrix_no', { matrix_no: 'I21200001' }],
-    ['password', { password: 'short' }],
-    ['cgpa', { cgpa: '5' }],
-    ['course', { course: 'Anything' }],
-    ['course', { course: 'BSc Data Science' }],
-  ])('refuses a wrong %s', async (field, changes) => {
-    const { result } = await register(server.browser(), changes)
-    expect(result).toMatchObject({ ok: false, field })
-  })
-
-  it('cannot be used to become staff or choose a supervisor', async () => {
-    const { state } = await register(server.browser(), { role: 'administrator', supervisor_id: 'stf1', resume: { status: 'approved' } })
-    expect(state.data.users[0].role).toBe('student')
-    expect(state.data.students[0]).toMatchObject({ supervisor_id: null, resume: null })
-  })
-
-  it('gives one of two people who register the same matrix number at once a clear answer', async () => {
-    const results = await Promise.all([
-      register(server.browser()),
-      register(server.browser(), { email: 'other@student.usas.edu.my' }),
-    ])
-    expect(results.map((r) => r.result.ok).sort()).toEqual([false, true])
-    expect(results.find((r) => !r.result.ok).result.field).toBe('matrix_no')
+    const bad = await browser.request('/login', { body: { id: 'I26200009', password: 'wrong' } })
+    expect(bad.result.ok).toBe(false)
+    const inactive = await browser.request('/login', { body: { id: 'I26200010', password: 'vc-pass-2026' } })
+    expect(inactive.result.ok).toBe(false)
+    expect(inactive.result.error).toMatch(/not active/i)
+    const ok = await browser.request('/login', { body: { id: 'I26200009', password: 'vc-pass-2026' } })
+    expect(ok.result.ok).toBe(true)
+    expect(ok.state.data.users.find((u) => u.user_id === ok.state.userId).username).toBe('I26200009')
+    expect(ok.state.data.students[0]).toMatchObject({ matrix_no: 'I26200009', cgpa: null, supervisor_id: null, resume: null })
+    expect((await browser.state()).userId).toBe(ok.state.userId)
   })
 })
 
@@ -186,7 +166,6 @@ describe('accounts', () => {
   })
 
   it('keeps the matrix number out of a new student\'s password', async () => {
-    expect((await register(server.browser(), { password: 'i26200009abc' })).result).toMatchObject({ ok: false, field: 'password' })
     const admin = await server.signedIn('admin')
     const { password, phone, ...form } = registration
     expect(await admin.run('createStudentAccount', { ...form, password: 'pw-I26200009' })).toMatchObject({ ok: false, field: 'password' })
@@ -247,7 +226,7 @@ describe('jobs done on the server itself', () => {
 
     await addCompanies(server.db) // all are there already
     expect((await server.db.query('select 1 from companies')).length).toBe(8)
-    await server.db.query('truncate applications, internships, student_reviews, supervisor_comments, companies')
+    await server.db.query('truncate weekly_logbooks, industry_evaluations, applications, internships, student_reviews, supervisor_comments, companies')
     await addCompanies(server.db)
     expect((await server.db.query('select 1 from companies')).length).toBe(8)
   })

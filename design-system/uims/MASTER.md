@@ -6,7 +6,7 @@
 
 ---
 
-**Project:** UIMS — USAS Internship Management System
+**Project:** UIMS - USAS Internship Management System
 **Generated:** 2026-06-03
 **Category:** Analytics Dashboard / Student Job Board
 **Direction:** Academic professional (clean, trustworthy, calm)
@@ -112,7 +112,7 @@
 ## Anti-Patterns (Do NOT Use)
 
 - ❌ Ornate design / no filtering on the directory
-- ❌ Emojis as icons — use **Lucide** SVG icons
+- ❌ Emojis as icons: use **Lucide** SVG icons
 - ❌ Missing `cursor-pointer` on clickable elements
 - ❌ Layout-shifting hover scales
 - ❌ Low contrast text (< 4.5:1)

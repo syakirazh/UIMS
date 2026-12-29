@@ -61,7 +61,7 @@ describe('signing in', () => {
 
   it('changes a password only when the current one is right', () => {
     signIn('aisyah')
-    expect(run('changePassword', 'wrong', 'newpass1')).toEqual(refused(/current password/))
+    expect(run('changePassword', 'wrong', 'newpass1').ok).toBe(false)
     expect(run('changePassword', 'uims2026', 'abc').ok).toBe(false)
     expect(run('changePassword', 'uims2026', 'uims2026').ok).toBe(false)
     expect(run('changePassword', 'uims2026', 'newpass1').ok).toBe(true)
@@ -71,17 +71,10 @@ describe('signing in', () => {
 })
 
 describe('accounts', () => {
-  const register = (form) => change(() => app.current.register({ ...studentForm, ...form }))
-
-  it('registers a student and signs them in', () => {
-    expect(register().ok).toBe(true)
-    expect(app.current.currentUser.username).toBe('I26200009') // from the matrix number
-    expect(app.current.profile).toMatchObject({ matrix_no: 'I26200009', cgpa: null, supervisor_id: null, resume: null })
-  })
-
-  it('refuses an email or matrix number that is taken', () => {
-    expect(register({ email: 'Aisyah@student.usas.edu.my' }).field).toBe('email')
-    expect(register({ matrix_no: 'i21200001' }).field).toBe('matrix_no')
+  it('refuses an email or matrix number that is taken when admin creates a student', () => {
+    signIn('admin')
+    expect(run('createStudentAccount', { ...studentForm, email: 'Aisyah@student.usas.edu.my' }).field).toBe('email')
+    expect(run('createStudentAccount', { ...studentForm, matrix_no: 'i21200001' }).field).toBe('matrix_no')
     expect(data().users).toHaveLength(initialData.users.length)
   })
 

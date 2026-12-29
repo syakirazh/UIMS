@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -16 240 232" role="img" aria-label="USAS Internship">
+  <title>USAS Internship</title>
+  <path fill="none" stroke="#ecc31f" stroke-width="16" d="M66 60V42A18 18 0 0 1 84 24H116A18 18 0 0 1 134 42V60" />
+  <path fill="#ecc31f" fill-rule="evenodd" d="M36 54H164A26 26 0 0 1 190 80V160A26 26 0 0 1 164 186H36A26 26 0 0 1 10 160V80A26 26 0 0 1 36 54ZM95 96C78 82 56 80 36 86V152C56 146 78 148 95 162ZM105 96C122 82 144 80 164 86V152C144 146 122 148 105 162Z" />
+</svg>

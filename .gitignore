@@ -1,5 +1,6 @@
 # Installed packages and build output
 node_modules/
+.next/
 dist/
 coverage/
 
@@ -9,9 +10,14 @@ coverage/
 # Personal tool settings
 .claude/
 
+# Private Virtual Campus HTML snapshots & local design notes (never commit)
+pgsrc-vcusas/
+themeusas.txt
+
 # Logs and local secrets (the .env.production and .env.server files hold no secrets)
 *.log
 .env
 .env.local
 .env.*.local
 *.pem
+tsconfig.tsbuildinfo

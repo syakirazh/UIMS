@@ -8,7 +8,7 @@ User=uims
 WorkingDirectory=/opt/uims
 EnvironmentFile=/etc/uims.env
 Environment=NODE_ENV=production PORT=4000 HOST=127.0.0.1
-ExecStart=/usr/bin/node server/index.js
+ExecStart=/opt/uims/node_modules/.bin/tsx server/index.ts
 Restart=always
 RestartSec=3
 NoNewPrivileges=true
@@ -18,9 +18,8 @@ PrivateTmp=true
 UMask=0077
 MemoryMax=700M
 TasksMax=100
-# It needs nothing from the system but its own files, the database and Caddy on this computer
-IPAddressDeny=any
-IPAddressAllow=localhost
+# Outbound HTTPS is required for Virtual Campus authentication, exam slip sync, and email notifications.
+# Inbound traffic is restricted to localhost by the server binding (HOST=127.0.0.1) and ufw.
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 CapabilityBoundingSet=
 AmbientCapabilities=

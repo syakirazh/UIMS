@@ -14,7 +14,26 @@ export const idOf = (name) => {
 
 export const TODAY = '2026-06-03'
 export const PDF = '%PDF-1.4 a small test file'
-const TABLES = 'sessions, resume_files, notifications, supervisor_comments, student_reviews, internships, applications, companies, students, administrators, staff, users'
+const TABLES = 'messages, audit_logs, academic_history, weekly_logbooks, industry_evaluations, sessions, resume_files, notifications, supervisor_comments, student_reviews, internships, applications, intake_sessions, companies, students, administrators, staff, users'
+
+// Deterministic VC stand-in for tests: one active student and one inactive student
+const testVcProvider = {
+  async verifyAndFetchProfile({ matrixNumber, password }) {
+    if (password === 'vc-pass-2026' && matrixNumber === 'I26200009') {
+      return {
+        authenticated: true,
+        matrixNumber,
+        fullName: 'Ali Bin Abu',
+        programme: 'IJAZAH SARJANA MUDA SAINS KOMPUTER (KEPUJIAN)',
+        status: 'AKTIF (MENDAFTAR)',
+      }
+    }
+    if (password === 'vc-pass-2026' && matrixNumber === 'I26200010') {
+      return { authenticated: false, inactive: true, error: 'Your Virtual Campus student status is not active.' }
+    }
+    return { authenticated: false, error: 'Invalid matrix number or VC password.' }
+  },
+}
 
 export function startServer(options) {
   const server = {}
@@ -28,7 +47,7 @@ export function startServer(options) {
     await addDemoRecords(server.db)
     listener?.close()
     await new Promise((ready) => { // a new app, so the attempt limits start again
-      listener = createApp(server.db, { today: () => TODAY, ...options }).listen(0, '127.0.0.1', ready)
+      listener = createApp(server.db, { today: () => TODAY, vcProvider: testVcProvider, ...options }).listen(0, '127.0.0.1', ready)
     })
     server.url = `http://127.0.0.1:${listener.address().port}/api`
   })
